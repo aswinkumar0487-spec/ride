@@ -1,0 +1,221 @@
+{% extends 'base.html' %}
+
+{% block title %}Checkout - RideHailing{% endblock %}
+
+{% block extra_head %}
+<style>
+    .checkout-container {
+        padding: 4rem 2rem;
+        max-width: 800px;
+        margin: 0 auto;
+    }
+
+    .checkout-card {
+        background: var(--dark);
+        border: 2px solid var(--glass-border);
+        border-radius: 4px;
+        padding: 3rem;
+        box-shadow: 0 20px 50px rgba(0, 0, 0, 0.4);
+    }
+
+    .order-summary h2 {
+        font-family: 'Teko', sans-serif;
+        font-size: 2rem;
+        margin-bottom: 1.5rem;
+        color: white;
+        letter-spacing: 2px;
+        text-transform: uppercase;
+    }
+
+    .summary-total {
+        display: flex;
+        justify-content: space-between;
+        margin-top: 1.5rem;
+        font-size: 2.25rem;
+        font-weight: 800;
+        color: var(--primary);
+        font-family: 'Teko', sans-serif;
+    }
+
+    .option-card {
+        background: rgba(255, 255, 255, 0.02);
+        border: 1px solid var(--glass-border);
+        border-radius: 4px;
+        padding: 1.5rem;
+        text-align: center;
+        transition: all 0.3s ease;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 0.75rem;
+    }
+
+    .payment-option input:checked+.option-card {
+        border-color: var(--primary);
+        background: rgba(220, 38, 38, 0.1);
+        box-shadow: 0 0 20px rgba(220, 38, 38, 0.2);
+    }
+
+    .btn-checkout {
+        width: 100%;
+        padding: 1.25rem;
+        background: var(--primary);
+        color: black;
+        border: none;
+        border-radius: 4px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 2px;
+        cursor: pointer;
+        transition: all 0.3s ease;
+    }
+
+    .btn-checkout:hover {
+        transform: skewX(-10deg);
+        background: white;
+        box-shadow: 0 0 30px rgba(220, 38, 38, 0.4);
+    }
+        border-radius: 16px;
+        font-size: 1.1rem;
+        font-weight: 700;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.75rem;
+    }
+
+    .btn-checkout:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 10px 20px rgba(99, 102, 241, 0.3);
+    }
+
+    .card-details {
+        margin-top: 2rem;
+        display: none;
+    }
+
+    .payment-option input[value="CARD"]:checked~.card-details {
+        display: block;
+    }
+
+    .form-group {
+        margin-bottom: 1.5rem;
+    }
+
+    .form-group label {
+        display: block;
+        margin-bottom: 0.5rem;
+        color: #94a3b8;
+        font-size: 0.9rem;
+    }
+
+    .form-control {
+        width: 100%;
+        background: rgba(255, 255, 255, 0.05);
+        border: 1px solid var(--glass-border);
+        border-radius: 12px;
+        padding: 0.75rem 1rem;
+        color: white;
+        font-size: 1rem;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="checkout-container">
+    <div class="checkout-card">
+        <div class="order-summary">
+            <h2>Order Summary</h2>
+            <div class="summary-item">
+                <span>Description</span>
+                <span>{{ description }}</span>
+            </div>
+            <div class="summary-item">
+                <span>Transaction Type</span>
+                <span style="text-transform: capitalize;">{{ type }}</span>
+            </div>
+            <div class="summary-total">
+                <span>Total Amount</span>
+                <span>₹{{ amount }}</span>
+            </div>
+
+        </div>
+
+        <form method="POST">
+            {% csrf_token %}
+            <h3 style="margin-bottom: 1.5rem; color: white;">Select Payment Method</h3>
+
+            <div class="payment-options">
+                <label class="payment-option">
+                    <input type="radio" name="payment_method" value="CARD" checked>
+                    <div class="option-card">
+                        <span class="option-icon">💳</span>
+                        <span class="option-label">Card</span>
+                    </div>
+                </label>
+
+                <label class="payment-option">
+                    <input type="radio" name="payment_method" value="UPI">
+                    <div class="option-card">
+                        <span class="option-icon">📱</span>
+                        <span class="option-label">UPI</span>
+                    </div>
+                </label>
+
+                <label class="payment-option">
+                    <input type="radio" name="payment_method" value="WALLET">
+                    <div class="option-card">
+                        <span class="option-icon">👛</span>
+                        <span class="option-label">Wallet</span>
+                    </div>
+                </label>
+            </div>
+
+            <div id="card-fields" class="card-details">
+                <div class="form-group">
+                    <label>Card Number</label>
+                    <input type="text" class="form-control" placeholder="**** **** **** ****">
+                </div>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+                    <div class="form-group">
+                        <label>Expiry Date</label>
+                        <input type="text" class="form-control" placeholder="MM/YY">
+                    </div>
+                    <div class="form-group">
+                        <label>CVV</label>
+                        <input type="password" class="form-control" placeholder="***">
+                    </div>
+                </div>
+            </div>
+
+            <button type="submit" class="btn-checkout">
+                <span>🔒</span> Pay Securely ₹{{ amount }}
+            </button>
+
+        </form>
+    </div>
+</div>
+
+<script>
+    // Simple toggle for payment method specific fields
+    const radios = document.querySelectorAll('input[name="payment_method"]');
+    const cardFields = document.getElementById('card-fields');
+
+    radios.forEach(radio => {
+        radio.addEventListener('change', (e) => {
+            if (e.target.value === 'CARD') {
+                cardFields.style.display = 'block';
+            } else {
+                cardFields.style.display = 'none';
+            }
+        });
+    });
+
+    // Check initial state
+    if (document.querySelector('input[name="payment_method"]:checked').value === 'CARD') {
+        cardFields.style.display = 'block';
+    }
+</script>
+{% endblock %}

@@ -1,0 +1,236 @@
+{% extends 'base.html' %}
+
+{% block title %}My Vehicles - RideHailing{% endblock %}
+
+{% block content %}
+<style>
+    .vehicle-container {
+        max-width: 1200px;
+        margin: 6rem auto;
+        padding: 0 2rem;
+    }
+
+    .page-header {
+        margin-bottom: 4rem;
+        text-align: left;
+    }
+
+    .page-header h1 {
+        font-size: 3rem;
+        font-weight: 800;
+        margin-bottom: 1rem;
+    }
+
+    .page-header p {
+        color: #94a3b8;
+        font-size: 1.2rem;
+    }
+
+    .grid-layout {
+        display: grid;
+        grid-template-columns: 1fr 1.5fr;
+        gap: 3rem;
+    }
+
+    .registration-card {
+        background: var(--glass);
+        backdrop-filter: blur(20px);
+        border: 1px solid var(--glass-border);
+        border-radius: 32px;
+        padding: 3rem;
+        height: fit-content;
+        position: sticky;
+        top: 6rem;
+    }
+
+    .vehicle-list {
+        display: flex;
+        flex-direction: column;
+        gap: 1.5rem;
+    }
+
+    .vehicle-card {
+        background: var(--glass);
+        border: 1px solid var(--glass-border);
+        padding: 2rem;
+        border-radius: 24px;
+        display: flex;
+        align-items: center;
+        gap: 2rem;
+        transition: all 0.3s ease;
+    }
+
+    .vehicle-card:hover {
+        transform: translateX(10px);
+        border-color: var(--primary);
+        background: rgba(255, 255, 255, 0.08);
+    }
+
+    .vehicle-icon {
+        width: 64px;
+        height: 64px;
+        background: linear-gradient(135deg, var(--primary), var(--secondary));
+        border-radius: 16px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.5rem;
+    }
+
+    .vehicle-info h3 {
+        font-size: 1.25rem;
+        font-weight: 700;
+        margin-bottom: 0.25rem;
+    }
+
+    .vehicle-info p {
+        color: #94a3b8;
+        font-size: 0.9rem;
+    }
+
+    .plate-badge {
+        margin-left: auto;
+        padding: 0.5rem 1rem;
+        background: rgba(255, 255, 255, 0.1);
+        border-radius: 99px;
+        font-family: 'Monaco', monospace;
+        font-weight: 600;
+        color: var(--secondary);
+        border: 1px solid var(--glass-border);
+    }
+
+    .form-group {
+        margin-bottom: 1.5rem;
+    }
+
+    label {
+        display: block;
+        font-size: 0.85rem;
+        font-weight: 600;
+        color: #cbd5e1;
+        margin-bottom: 0.5rem;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+    }
+
+    input {
+        width: 100%;
+        padding: 1rem 1.25rem;
+        background: rgba(255, 255, 255, 0.05);
+        border: 1px solid var(--glass-border);
+        border-radius: 12px;
+        color: white;
+        font-size: 1rem;
+        transition: all 0.3s ease;
+    }
+
+    input:focus {
+        outline: none;
+        border-color: var(--primary);
+        box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.2);
+    }
+
+    .btn-register {
+        width: 100%;
+        padding: 1rem;
+        background: var(--primary);
+        color: white;
+        border: none;
+        border-radius: 12px;
+        font-weight: 700;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        margin-top: 1rem;
+    }
+
+    .btn-register:hover {
+        background: var(--primary-dark);
+        transform: translateY(-2px);
+    }
+
+    .empty-state {
+        text-align: center;
+        padding: 4rem;
+        background: var(--glass);
+        border: 1px dashed var(--glass-border);
+        border-radius: 24px;
+        color: #94a3b8;
+    }
+
+    @media (max-width: 968px) {
+        .grid-layout {
+            grid-template-columns: 1fr;
+        }
+
+        .registration-card {
+            position: static;
+        }
+    }
+</style>
+
+<div class="vehicle-container">
+    {% if messages %}
+    {% for message in messages %}
+    <div
+        style="padding: 1rem 1.5rem; border-radius: 12px; background: rgba(16, 185, 129, 0.1); border: 1px solid rgba(16, 185, 129, 0.2); color: #6ee7b7; margin-bottom: 2rem; text-align: center;">
+        {{ message }}
+    </div>
+    {% endfor %}
+    {% endif %}
+
+    <div class="page-header">
+        <h1>My <span style="color: var(--primary)">Garage</span></h1>
+        <p>Register and manage your personal fleet for the network</p>
+    </div>
+
+    <div class="grid-layout">
+        <!-- REGISTRATION FORM -->
+        <div class="registration-card">
+            <h2 style="margin-bottom: 2rem; font-size: 1.5rem;">Add New Vehicle</h2>
+            <form method="POST">
+                {% csrf_token %}
+                <div class="form-group">
+                    <label for="make">Make</label>
+                    <input type="text" id="make" name="make" placeholder="Tesla, BMW, etc." required>
+                </div>
+                <div class="form-group">
+                    <label for="model">Model</label>
+                    <input type="text" id="model" name="model" placeholder="Model 3, X5, etc." required>
+                </div>
+                <div class="form-group">
+                    <label for="year">Manufacturing Year</label>
+                    <input type="number" id="year" name="year" placeholder="2024" min="2000" max="2026" required>
+                </div>
+                <div class="form-group">
+                    <label for="plate_number">License Plate</label>
+                    <input type="text" id="plate_number" name="plate_number" placeholder="ABC-1234" required>
+                </div>
+                <button type="submit" class="btn-register">Register Vehicle</button>
+            </form>
+        </div>
+
+        <!-- VEHICLE LIST -->
+        <div class="vehicle-list">
+            <h2 style="margin-bottom: 2rem; font-size: 1.5rem;">Registered Vehicles</h2>
+            {% if vehicles %}
+            {% for vehicle in vehicles %}
+            <div class="vehicle-card">
+                <div class="vehicle-icon">🏎️</div>
+                <div class="vehicle-info">
+                    <h3>{{ vehicle.make }} {{ vehicle.model }}</h3>
+                    <p>{{ vehicle.year }} • Certified Premium</p>
+                </div>
+                <div class="plate-badge">{{ vehicle.plate_number }}</div>
+            </div>
+            {% endfor %}
+            {% else %}
+            <div class="empty-state">
+                <div style="font-size: 3rem; margin-bottom: 1rem;">🚗</div>
+                <h3>No vehicles registered yet</h3>
+                <p>Add your first vehicle using the form on the left</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

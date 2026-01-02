@@ -1,0 +1,4 @@
+body { font-family: Arial, Helvetica, sans-serif; background: #f0fff7; color: #222; }
+.container { max-width: 800px; margin: 40px auto; background: #fff; padding: 20px; border-radius: 6px; box-shadow: 0 2px 8px rgba(0,0,0,0.05); }
+h1 { color: #16a085; }
+a { color: #16a085; }

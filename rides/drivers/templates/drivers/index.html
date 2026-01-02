@@ -1,0 +1,182 @@
+{% extends 'base.html' %}
+
+{% block title %}Partner Network - RideHailing{% endblock %}
+
+{% block extra_head %}
+<style>
+  .admin-container {
+    padding: 4rem 2rem;
+    max-width: 1200px;
+    margin: 0 auto;
+  }
+
+  .page-header {
+    margin-bottom: 3rem;
+  }
+
+  .page-header h1 {
+    font-size: 3.5rem;
+    font-weight: 800;
+    background: linear-gradient(to right, var(--secondary), #f472b6);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    margin-bottom: 1rem;
+  }
+
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 1.5rem;
+    margin-bottom: 3rem;
+  }
+
+  .stat-card {
+    background: var(--glass);
+    border: 1px solid var(--glass-border);
+    padding: 1.5rem;
+    border-radius: 20px;
+    text-align: center;
+  }
+
+  .stat-value {
+    font-size: 2rem;
+    font-weight: 800;
+    color: white;
+    margin-bottom: 0.25rem;
+  }
+
+  .stat-label {
+    color: #94a3b8;
+    font-size: 0.85rem;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+
+  .driver-table-card {
+    background: var(--glass);
+    backdrop-filter: blur(12px);
+    border: 1px solid var(--glass-border);
+    border-radius: 24px;
+    padding: 2rem;
+    overflow: hidden;
+  }
+
+  .driver-table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  .driver-table th {
+    text-align: left;
+    padding: 1rem;
+    color: #94a3b8;
+    border-bottom: 1px solid var(--glass-border);
+  }
+
+  .driver-table td {
+    padding: 1.25rem 1rem;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+  }
+
+  .driver-status {
+    padding: 0.25rem 0.75rem;
+    border-radius: 99px;
+    font-size: 0.75rem;
+    font-weight: 600;
+  }
+
+  .status-active {
+    background: rgba(34, 197, 94, 0.1);
+    color: #22c55e;
+  }
+
+  .status-offline {
+    background: rgba(239, 68, 68, 0.1);
+    color: #ef4444;
+  }
+
+  .btn-action {
+    padding: 0.5rem 1rem;
+    background: var(--glass);
+    border: 1px solid var(--glass-border);
+    color: white;
+    border-radius: 8px;
+    font-size: 0.85rem;
+    cursor: pointer;
+    transition: all 0.3s ease;
+  }
+
+  .btn-action:hover {
+    background: rgba(255, 255, 255, 0.1);
+    border-color: var(--secondary);
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="admin-container">
+  <div class="page-header">
+    <h1>Partner Network</h1>
+    <p style="color: #94a3b8; font-size: 1.1rem;">Operational oversight of our global driver community.</p>
+  </div>
+
+  <div class="stats-grid">
+    <div class="stat-card">
+      <div class="stat-value">{{ total_partners|default:"0" }}</div>
+      <div class="stat-label">Total Partners</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-value" style="color: #22c55e;">{{ online_count|default:"0" }}</div>
+      <div class="stat-label">Currently Online</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-value" style="color: var(--secondary);">0</div>
+      <div class="stat-label">Pending Verifications</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-value">5.00</div>
+      <div class="stat-label">Avg. Network Rating</div>
+    </div>
+  </div>
+
+  <div class="driver-table-card">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem;">
+      <h2 style="font-size: 1.5rem; font-weight: 600;">Active Drivers</h2>
+      <button class="btn btn-outline" style="font-size: 0.85rem;">+ Add Partner</button>
+    </div>
+
+    <div style="overflow-x: auto;">
+      <table class="driver-table">
+        <thead>
+          <tr>
+            <th>Partner</th>
+            <th>ID / License</th>
+            <th>Rating</th>
+            <th>Status</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for partner in drivers %}
+          <tr>
+            <td>
+              <div style="font-weight: 600;">{{ partner.user.get_full_name|default:partner.user.username }}</div>
+              <div style="font-size: 0.8rem; color: #94a3b8;">{{ partner.user.email }}</div>
+            </td>
+            <td style="font-family: monospace; color: #cbd5e1;">{{ partner.license_number }}</td>
+            <td>⭐ 5.00</td>
+            <td><span class="driver-status status-active">Online</span></td>
+            <td><button class="btn-action">Manage</button></td>
+          </tr>
+          {% empty %}
+          <tr>
+            <td colspan="5" style="text-align: center; color: #64748b; padding: 3rem;">No active partners found.</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,206 @@
+{% extends 'base.html' %}
+{% block title %}Fleet Registry - RideHailing{% endblock %}
+<style>
+  .fleet-container {
+    padding: 4rem 2rem;
+    max-width: 1300px;
+    margin: 0 auto;
+  }
+
+  .page-header {
+    margin-bottom: 3rem;
+  }
+
+  .page-header h1 {
+    font-size: 3.5rem;
+    font-weight: 800;
+    background: linear-gradient(to right, var(--primary), #a855f7);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    margin-bottom: 1rem;
+  }
+
+  .stats-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 1.5rem;
+    margin-bottom: 3rem;
+  }
+
+  .stat-card {
+    background: var(--glass);
+    border: 1px solid var(--glass-border);
+    padding: 1.5rem;
+    border-radius: 20px;
+    backdrop-filter: blur(10px);
+  }
+
+  .stat-label {
+    color: #94a3b8;
+    font-size: 0.85rem;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-bottom: 0.5rem;
+  }
+
+  .stat-value {
+    font-size: 2rem;
+    font-weight: 700;
+    color: white;
+  }
+
+  .fleet-table-card {
+    background: var(--glass);
+    border: 1px solid var(--glass-border);
+    border-radius: 24px;
+    padding: 2rem;
+    overflow: hidden;
+  }
+
+  .fleet-table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  .fleet-table th {
+    text-align: left;
+    padding: 1rem;
+    color: #94a3b8;
+    font-weight: 500;
+    border-bottom: 1px solid var(--glass-border);
+    font-size: 0.85rem;
+    text-transform: uppercase;
+  }
+
+  .fleet-table td {
+    padding: 1.25rem 1rem;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    color: #e2e8f0;
+  }
+
+  .vehicle-info {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+  }
+
+  .icon-circle {
+    width: 40px;
+    height: 40px;
+    background: rgba(99, 102, 241, 0.1);
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.2rem;
+  }
+
+  .status-tag {
+    padding: 0.25rem 0.75rem;
+    border-radius: 99px;
+    font-size: 0.7rem;
+    font-weight: 700;
+    text-transform: uppercase;
+  }
+
+  .status-active {
+    background: rgba(16, 185, 129, 0.1);
+    color: #10b981;
+  }
+
+  .owner-info {
+    display: flex;
+    flex-direction: column;
+    font-size: 0.85rem;
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="fleet-container">
+  <div class="page-header">
+    <h1>Fleet Registry</h1>
+    <p style="color: #94a3b8; font-size: 1.1rem;">Comprehensive oversight of all network vehicles and telemetry.</p>
+  </div>
+
+  <div class="stats-row">
+    <div class="stat-card">
+      <div class="stat-label">Total Registered</div>
+      <div class="stat-value">{{ total_count|default:"0" }}</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Operational</div>
+      <div class="stat-value" style="color: #10b981;">{{ active_count|default:"0" }}</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Service Required</div>
+      <div class="stat-value" style="color: var(--secondary);">0</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Avg. Fleet Age</div>
+      <div class="stat-value">2.4 Yrs</div>
+    </div>
+  </div>
+
+  <div class="fleet-table-card">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem;">
+      <h2 style="font-size: 1.5rem; font-weight: 600; color: white;">Vehicle List</h2>
+      <div style="display: flex; gap: 1rem;">
+        <input type="text" placeholder="Search fleet..."
+          style="background: rgba(255,255,255,0.05); border: 1px solid var(--glass-border); padding: 0.5rem 1rem; border-radius: 8px; color: white;">
+      </div>
+    </div>
+
+    <div style="overflow-x: auto;">
+      <table class="fleet-table">
+        <thead>
+          <tr>
+            <th>Vehicle</th>
+            <th>Plate Number</th>
+            <th>Owner / Partner</th>
+            <th>Year</th>
+            <th>Status</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for v in vehicles %}
+          <tr>
+            <td>
+              <div class="vehicle-info">
+                <div class="icon-circle">🏎️</div>
+                <div>
+                  <div style="font-weight: 600; color: white;">{{ v.make }} {{ v.model }}</div>
+                  <div style="font-size: 0.75rem; color: #94a3b8;">UID: #VEH-{{ v.id }}</div>
+                </div>
+              </div>
+            </td>
+            <td><code
+                style="background: rgba(255,255,255,0.05); padding: 0.25rem 0.5rem; border-radius: 4px;">{{ v.plate_number }}</code>
+            </td>
+            <td>
+              <div class="owner-info">
+                <span style="font-weight: 500;">{{ v.owner.get_full_name|default:v.owner.username }}</span>
+                <span style="color: #64748b; font-size: 0.75rem;">{{ v.owner.email }}</span>
+              </div>
+            </td>
+            <td>{{ v.year }}</td>
+            <td><span class="status-tag status-active">Operational</span></td>
+            <td>
+              <button
+                style="background: none; border: 1px solid var(--glass-border); color: #94a3b8; padding: 0.4rem 0.8rem; border-radius: 6px; cursor: pointer; font-size: 0.8rem;">Monitor</button>
+            </td>
+          </tr>
+          {% empty %}
+          <tr>
+            <td colspan="6" style="text-align: center; padding: 4rem; color: #64748b;">No vehicles registered in the
+              system.</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

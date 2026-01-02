@@ -1,0 +1,244 @@
+{% extends 'base.html' %}
+
+{% block title %}Financial Audit - Command Center{% endblock %}
+
+{% block extra_head %}
+<style>
+    .admin-container {
+        padding: 4rem 2rem;
+        max-width: 1400px;
+        margin: 0 auto;
+    }
+
+    .page-header {
+        margin-bottom: 3rem;
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-end;
+    }
+
+    .header-content h1 {
+        font-size: 3rem;
+        font-weight: 800;
+        background: linear-gradient(to right, #fbbf24, #f59e0b);
+        -webkit-background-clip: text;
+        background-clip: text;
+        -webkit-text-fill-color: transparent;
+        margin-bottom: 0.5rem;
+    }
+
+    .stats-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+        gap: 1.5rem;
+        margin-bottom: 3rem;
+    }
+
+    .stat-card {
+        background: var(--glass);
+        backdrop-filter: blur(12px);
+        border: 1px solid var(--glass-border);
+        padding: 2rem;
+        border-radius: 24px;
+        position: relative;
+        overflow: hidden;
+    }
+
+    .stat-card::after {
+        content: '';
+        position: absolute;
+        bottom: 0;
+        right: 0;
+        width: 100px;
+        height: 100px;
+        background: radial-gradient(circle, rgba(251, 191, 36, 0.1) 0%, transparent 70%);
+        pointer-events: none;
+    }
+
+    .stat-card .label {
+        color: #94a3b8;
+        font-size: 0.9rem;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+        margin-bottom: 0.5rem;
+    }
+
+    .stat-card .value {
+        font-size: 2.25rem;
+        font-weight: 800;
+        color: white;
+    }
+
+    .management-card {
+        background: var(--glass);
+        backdrop-filter: blur(12px);
+        border: 1px solid var(--glass-border);
+        border-radius: 24px;
+        overflow: hidden;
+    }
+
+    .card-header {
+        padding: 1.5rem 2rem;
+        border-bottom: 1px solid var(--glass-border);
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        background: rgba(255, 255, 255, 0.02);
+    }
+
+    .table-container {
+        overflow-x: auto;
+    }
+
+    .admin-table {
+        width: 100%;
+        border-collapse: collapse;
+    }
+
+    .admin-table th {
+        text-align: left;
+        padding: 1.25rem 2rem;
+        color: #64748b;
+        font-size: 0.85rem;
+        text-transform: uppercase;
+        font-weight: 700;
+        border-bottom: 1px solid var(--glass-border);
+    }
+
+    .admin-table td {
+        padding: 1.25rem 2rem;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        color: #e2e8f0;
+        font-size: 0.95rem;
+    }
+
+    .admin-table tr:hover {
+        background: rgba(255, 255, 255, 0.02);
+    }
+
+    .status-badge {
+        padding: 0.4rem 1rem;
+        border-radius: 99px;
+        font-size: 0.75rem;
+        font-weight: 700;
+        text-transform: uppercase;
+    }
+
+    .status-COMPLETED {
+        background: rgba(16, 185, 129, 0.1);
+        color: #10b981;
+        border: 1px solid rgba(16, 185, 129, 0.2);
+    }
+
+    .status-PENDING {
+        background: rgba(251, 191, 36, 0.1);
+        color: #fbbf24;
+        border: 1px solid rgba(251, 191, 36, 0.2);
+    }
+
+    .status-FAILED {
+        background: rgba(239, 68, 68, 0.1);
+        color: #ef4444;
+        border: 1px solid rgba(239, 68, 68, 0.2);
+    }
+
+    .method-badge {
+        background: rgba(255, 255, 255, 0.05);
+        padding: 0.25rem 0.6rem;
+        border-radius: 6px;
+        font-size: 0.8rem;
+        color: #94a3b8;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="admin-container">
+    <div class="page-header">
+        <div class="header-content">
+            <h1>Financial <span style="font-weight: 300; opacity: 0.8;">Audit</span></h1>
+            <p style="color: #94a3b8;">Real-time transaction monitoring and revenue analytics.</p>
+        </div>
+        <div class="header-actions">
+            <button class="btn-primary"
+                style="background: rgba(255,255,255,0.05); border: 1px solid var(--glass-border); color: white;">Export
+                CSV</button>
+        </div>
+    </div>
+
+    <div class="stats-grid">
+        <div class="stat-card">
+            <div class="label">Total Gross Volume</div>
+            <div class="value">₹{{ total_volume|floatformat:2 }}</div>
+        </div>
+        <div class="stat-card">
+            <div class="label">Total Transactions</div>
+            <div class="value">{{ transactions.count }}</div>
+        </div>
+        <div class="stat-card">
+            <div class="label">Failed Auth</div>
+            <div class="value" style="color: #ef4444;">{{ recent_failed }}</div>
+        </div>
+        <div class="stat-card">
+            <div class="label">Avg. Ticket Size</div>
+            <div class="value">₹{{ avg_ticket_size|floatformat:2 }}</div>
+        </div>
+    </div>
+
+    <div class="management-card">
+        <div class="card-header">
+            <h3 style="color: white; font-weight: 600;">Transaction Ledger</h3>
+            <div style="display: flex; gap: 1rem;">
+                <!-- Filter placeholders -->
+            </div>
+        </div>
+        <div class="table-container">
+            <table class="admin-table">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Timestamp</th>
+                        <th>User</th>
+                        <th>Reference</th>
+                        <th>Method</th>
+                        <th>Amount</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for tx in transactions %}
+                    <tr>
+                        <td style="font-family: monospace; font-size: 0.8rem; color: #94a3b8;">#{{
+                            tx.transaction_id|truncatechars:12 }}</td>
+                        <td>{{ tx.created_at|date:"M d, H:i" }}</td>
+                        <td>
+                            <div style="font-weight: 600;">{{ tx.user.get_full_name|default:tx.user.username }}</div>
+                            <div style="font-size: 0.75rem; color: #64748b;">{{ tx.user.email }}</div>
+                        </td>
+                        <td>
+                            {% if tx.ride %}
+                            <span style="color: #6366f1;">Ride #{{ tx.ride.id }}</span>
+                            {% elif tx.service %}
+                            <span style="color: #8b5cf6;">Service #{{ tx.service.id }}</span>
+                            {% else %}
+                            <span style="color: #94a3b8;">Manual</span>
+                            {% endif %}
+                        </td>
+                        <td><span class="method-badge">{{ tx.get_payment_method_display }}</span></td>
+                        <td><strong style="color: #10b981;">₹{{ tx.amount }}</strong></td>
+                        <td>
+                            <span class="status-badge status-{{ tx.status }}">{{ tx.get_status_display }}</span>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="7" style="text-align: center; padding: 4rem; color: #64748b;">No transactions
+                            recorded yet.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

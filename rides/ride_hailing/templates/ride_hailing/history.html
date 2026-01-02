@@ -1,0 +1,367 @@
+{% extends 'base.html' %}
+
+{% block title %}My Journeys - RideHailing{% endblock %}
+
+{% block extra_head %}
+<style>
+    .rides-container {
+        padding: 4rem 2rem;
+        max-width: 1200px;
+        margin: 0 auto;
+    }
+
+    .page-header {
+        margin-bottom: 3rem;
+        text-align: center;
+    }
+
+    .page-header h1 {
+        font-family: 'Teko', sans-serif;
+        font-size: clamp(2.5rem, 8vw, 4rem);
+        letter-spacing: 2px;
+    }
+
+    .card {
+        background: var(--glass);
+        border: 2px solid var(--glass-border);
+        border-radius: 4px;
+        padding: 2.5rem;
+        box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4);
+    }
+
+    .history-table th {
+        text-align: left;
+        padding: 1.25rem 1rem;
+        color: #71717a;
+        font-weight: 700;
+        border-bottom: 2px solid var(--glass-border);
+        text-transform: uppercase;
+        font-size: 0.85rem;
+        letter-spacing: 1px;
+    }
+
+    .btn-track {
+        background: var(--primary);
+        color: black;
+        border: none;
+        padding: 0.5rem 1rem;
+        border-radius: 4px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+        cursor: pointer;
+        transition: all 0.3s ease;
+    }
+
+    .btn-track:hover {
+        transform: skewX(-10deg);
+        background: white;
+    }
+
+    .btn-book {
+        display: inline-block;
+        margin-top: 1.5rem;
+        padding: 0.8rem 2rem;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="rides-container">
+    {% if messages %}
+    <div style="margin-bottom: 2rem; max-width: 800px; margin-left: auto; margin-right: auto;">
+        {% for message in messages %}
+        <div
+            style="padding: 1rem 1.5rem; border-radius: 12px; background: rgba(16, 185, 129, 0.1); border: 1px solid rgba(16, 185, 129, 0.2); color: #6ee7b7; text-align: center; margin-bottom: 1rem;">
+            {{ message }}
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    <div class="page-header">
+        <h1>Your Journeys</h1>
+        <p>A refined history of your urban travels and future requests.</p>
+    </div>
+
+    <div class="card">
+        <h2 class="card-title">
+            <span style="font-size: 1.8rem;">🛣️</span>
+            Journey Log
+        </h2>
+
+        {% if history %}
+        <div style="overflow-x: auto;">
+            <table class="history-table">
+                <thead>
+                    <tr>
+                        <th>Vehicle</th>
+                        <th>Route Details</th>
+                        <th>Distance</th>
+                        <th>Booking Time</th>
+                        <th>Status</th>
+                        <th>Total Fare</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for ride in history %}
+                    <tr class="ride-row">
+                        <td>
+                            <div class="vehicle-icon-circle" title="{{ ride.get_vehicle_type_display }}">
+                                {% if ride.vehicle_type == 'CAR' %}🚗{% else %}🏍️{% endif %}
+                            </div>
+                        </td>
+                        <td>
+                            <div style="display: flex; flex-direction: column; gap: 0.25rem;">
+                                <span style="font-weight: 600; color: white;">{{ ride.origin|truncatechars:35 }}</span>
+                                <span
+                                    style="color: #94a3b8; font-size: 0.85rem; display: flex; align-items: center; gap: 0.5rem;">
+                                    <span style="color: var(--secondary);">↘</span> {{ ride.destination|truncatechars:35 }}
+                                </span>
+                            </div>
+                        </td>
+                        <td>
+                            <span style="color: #94a3b8; font-size: 0.9rem;">
+                                {% if ride.distance %}{{ ride.distance }} km{% else %}--{% endif %}
+                            </span>
+                        </td>
+                        <td style="color: #94a3b8; font-size: 0.9rem;">
+                            {{ ride.requested_at|date:"M d, Y" }}
+                            <div style="font-size: 0.8rem; opacity: 0.7;">{{ ride.requested_at|date:"H:i" }}</div>
+                        </td>
+                        <td>
+                            <span class="status-badge status-{{ ride.status|lower }}">
+                                {{ ride.get_status_display }}
+                            </span>
+                        </td>
+                        <td>
+                            <span style="font-weight: 700; color: white; font-size: 1.1rem;">
+                                {% if ride.fare %}₹{{ ride.fare }}{% else %}--{% endif %}
+                            </span>
+                        </td>
+                        <td>
+                            <div style="display: flex; gap: 0.5rem; align-items: center;">
+                                {% if ride.status != 'COMPLETED' and ride.status != 'CANCELLED' %}
+                                {% if is_service_provider %}
+                                <a href="{% url 'simulate_ride_action' ride.id %}" class="btn-track pulse"
+                                    style="background: rgba(16, 185, 129, 0.2); border-color: #10b981; text-decoration: none;">
+                                    {% if ride.status == 'REQUESTED' %}Accept{% elif ride.status == 'ACCEPTED' %}Start{% else %}Finish{% endif %}
+                                </a>
+                                {% if ride.status == 'REQUESTED' %}
+                                <a href="{% url 'simulate_ride_action' ride.id %}?action=reject" class="btn-track"
+                                    style="background: rgba(239, 68, 68, 0.1); border-color: #ef4444; color: #ef4444; text-decoration: none;">Reject</a>
+                                {% endif %}
+                                {% endif %}
+                                <button class="btn-track track-btn" data-ride-id="{{ ride.id }}"
+                                    data-status="{{ ride.status }}">Track</button>
+                                {% elif ride.status == 'COMPLETED' and not is_service_provider %}
+                                    {% if ride.payments.exists %}
+                                        <span style="color: #10b981; font-weight: 600; font-size: 0.9rem;">✅ Paid</span>
+                                    {% else %}
+                                        <a href="{% url 'checkout' 'ride' ride.id %}" class="btn-track" style="text-decoration: none;">Pay Now</a>
+                                    {% endif %}
+
+                                    {% if ride.rating == 0 %}
+                                    <button onclick="openRateModal('{{ ride.id }}', 'ride')" class="btn-track"
+                                        style="background: #f59e0b; border: none; margin-left: 0.5rem;">Rate</button>
+                                    {% else %}
+                                    <span style="margin-left: 0.5rem; color: #f59e0b;">⭐ {{ ride.rating }}</span>
+                                    {% endif %}
+                                    {% else %}
+                                    <button class="btn-track disabled" disabled>Archive</button>
+                                    {% endif %}
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <div style="font-size: 4rem; margin-bottom: 1.5rem; opacity: 0.3;">�</div>
+            <h3>Ready for your first ride?</h3>
+            <p style="margin-top: 0.5rem; max-width: 400px; margin-left: auto; margin-right: auto;">
+                You haven't requested any rides yet. Start your journey today with our premium fleet.
+            </p>
+            <a href="{% url 'ride_index' %}" class="btn btn-primary btn-book">Book a Ride Now</a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<style>
+    .ride-row:hover {
+        background: rgba(255, 255, 255, 0.02);
+    }
+
+    .vehicle-icon-circle {
+        width: 45px;
+        height: 45px;
+        background: rgba(255, 255, 255, 0.05);
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.5rem;
+        border: 1px solid var(--glass-border);
+    }
+
+    .status-requested {
+        background: rgba(99, 102, 241, 0.1);
+        color: #818cf8;
+        border: 1px solid rgba(99, 102, 241, 0.2);
+    }
+
+    .status-accepted {
+        background: rgba(59, 130, 246, 0.1);
+        color: #60a5fa;
+        border: 1px solid rgba(59, 130, 246, 0.2);
+    }
+
+    .status-started {
+        background: rgba(236, 72, 153, 0.1);
+        color: #f472b6;
+        border: 1px solid rgba(236, 72, 153, 0.2);
+    }
+
+    .status-completed {
+        background: rgba(16, 185, 129, 0.1);
+        color: #34d399;
+        border: 1px solid rgba(16, 185, 129, 0.2);
+    }
+
+    .status-cancelled {
+        background: rgba(239, 68, 68, 0.1);
+        color: #f87171;
+        border: 1px solid rgba(239, 68, 68, 0.2);
+    }
+
+    .btn-track {
+        padding: 0.5rem 1rem;
+        border-radius: 8px;
+        background: rgba(255, 255, 255, 0.1);
+        border: 1px solid var(--glass-border);
+        color: white;
+        font-size: 0.85rem;
+        cursor: pointer;
+        transition: all 0.3s ease;
+    }
+
+    .btn-track:not(.disabled):hover {
+        background: var(--primary);
+        transform: translateY(-2px);
+    }
+
+    .btn-track.pulse {
+        background: rgba(236, 72, 153, 0.2);
+        border-color: var(--secondary);
+        animation: pulseShadow 2s infinite;
+    }
+
+    @keyframes pulseShadow {
+        0% {
+            box-shadow: 0 0 0 0 rgba(236, 72, 153, 0.4);
+        }
+
+        70% {
+            box-shadow: 0 0 0 10px rgba(236, 72, 153, 0);
+        }
+
+        100% {
+            box-shadow: 0 0 0 0 rgba(236, 72, 153, 0);
+        }
+    }
+
+    .disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+    }
+</style>
+
+<script>
+    document.addEventListener('click', function (e) {
+        if (e.target.classList.contains('track-btn')) {
+            const rideId = e.target.getAttribute('data-ride-id');
+            const status = e.target.getAttribute('data-status');
+            let msg = "";
+            if (status === 'REQUESTED') {
+                msg = "Finding a driver for ride #" + rideId + "...";
+            } else if (status === 'ACCEPTED') {
+                msg = "Driver is on the way for ride #" + rideId + ". Arriving in 4 mins.";
+            } else if (status === 'STARTED') {
+                msg = "You are currently on your way! Estimated arrival at destination in 12 mins.";
+            } else {
+                msg = "This journey has concluded.";
+            }
+            alert("📍 Tracking Live: \n" + msg);
+        }
+    });
+</script>
+{% endblock %}
+
+{% block extra_scripts %}
+<div id="rateModal"
+    style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); z-index: 2000; align-items: center; justify-content: center;">
+    <div
+        style="background: #1e293b; padding: 2rem; border-radius: 16px; width: 90%; max-width: 400px; border: 1px solid var(--glass-border);">
+        <h3 style="margin-bottom: 1.5rem; text-align: center;">Rate Your Experience</h3>
+        <form id="rateForm" method="POST" action="">
+            {% csrf_token %}
+            <div style="display: flex; justify-content: center; gap: 0.5rem; margin-bottom: 1.5rem;">
+                {% for i in "12345" %}
+                <label style="cursor: pointer;">
+                    <input type="radio" name="rating" value="{{ forloop.counter }}" required style="display: none;"
+                        onchange="updateStars(this.value)">
+                    <span class="star-icon" data-value="{{ forloop.counter }}"
+                        style="font-size: 2rem; color: #475569;">★</span>
+                </label>
+                {% endfor %}
+            </div>
+            <textarea name="feedback" placeholder="Share your feedback (optional)..."
+                style="width: 100%; background: rgba(255,255,255,0.05); border: 1px solid var(--glass-border); color: white; padding: 0.75rem; border-radius: 8px; min-height: 100px; margin-bottom: 1.5rem;"></textarea>
+            <div style="display: flex; gap: 1rem;">
+                <button type="button" onclick="closeRateModal()"
+                    style="flex: 1; padding: 0.75rem; background: transparent; border: 1px solid var(--glass-border); color: white; border-radius: 8px; cursor: pointer;">Cancel</button>
+                <button type="submit"
+                    style="flex: 1; padding: 0.75rem; background: var(--primary); border: none; color: white; border-radius: 8px; cursor: pointer;">Submit</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    function openRateModal(id, type) {
+        document.getElementById('rateModal').style.display = 'flex';
+        const form = document.getElementById('rateForm');
+        if (type === 'ride') {
+            form.action = "/ride-hailing/feedback/" + id + "/"; // Adjusted based on url structure assumed, actually needs to be correct path
+            // Wait, ride_hailing urls are included under '', so it's just /feedback/id/
+            form.action = "/feedback/" + id + "/";
+        }
+
+        // Reset stars
+        updateStars(0);
+    }
+
+    function closeRateModal() {
+        document.getElementById('rateModal').style.display = 'none';
+    }
+
+    function updateStars(value) {
+        document.querySelectorAll('.star-icon').forEach(star => {
+            if (parseInt(star.getAttribute('data-value')) <= value) {
+                star.style.color = '#f59e0b';
+            } else {
+                star.style.color = '#475569';
+            }
+        });
+    }
+
+    // Close on click outside
+    document.getElementById('rateModal').addEventListener('click', function (e) {
+        if (e.target === this) closeRateModal();
+    });
+</script>
+{% endblock %}

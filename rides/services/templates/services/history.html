@@ -1,0 +1,239 @@
+{% extends 'base.html' %}
+
+{% block title %}Service History - RideHailing{% endblock %}
+
+{% block extra_head %}
+<style>
+    .service-container {
+        padding: 4rem 2rem;
+        max-width: 1300px;
+        margin: 0 auto;
+    }
+
+    .page-header {
+        margin-bottom: 3rem;
+        text-align: center;
+    }
+
+    .page-header h1 {
+        font-family: 'Teko', sans-serif;
+        font-size: clamp(2.5rem, 8vw, 4rem);
+        letter-spacing: 2px;
+    }
+
+    .card {
+        background: var(--glass);
+        border: 2px solid var(--glass-border);
+        border-radius: 4px;
+        padding: 2rem;
+        box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4);
+        margin-bottom: 2rem;
+    }
+
+    .history-table th {
+        text-align: left;
+        padding: 1rem;
+        color: #71717a;
+        font-weight: 700;
+        font-size: 0.85rem;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+        border-bottom: 2px solid var(--glass-border);
+    }
+
+    .btn-primary {
+        background: var(--primary);
+        border: none;
+        color: black;
+        padding: 0.6rem 1.2rem;
+        border-radius: 4px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        text-decoration: none;
+    }
+
+    .btn-primary:hover {
+        transform: skewX(-10deg);
+        background: white;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="service-container">
+    {% if messages %}
+    <div style="margin-bottom: 2rem;">
+        {% for message in messages %}
+        <div
+            style="padding: 1rem 1.5rem; border-radius: 16px; background: rgba(16, 185, 129, 0.1); border: 1px solid rgba(16, 185, 129, 0.2); color: #6ee7b7; text-align: center; margin-bottom: 1rem; backdrop-filter: blur(10px);">
+            {{ message }}
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    <div class="page-header">
+        <h1>Service History</h1>
+        <p>Review your completed and cancelled service appointments.</p>
+        <div style="margin-top: 2rem;">
+            <a href="/ui/services/" class="btn-primary" style="background: rgba(255,255,255,0.05); border: 1px solid var(--glass-border); padding: 0.6rem 1.2rem; font-size: 0.9rem;">
+                ← Back to Service Hub
+            </a>
+        </div>
+    </div>
+
+
+    <div class="card" style="padding: 1rem;">
+        {% if history %}
+        <div style="overflow-x: auto;">
+            <table class="history-table">
+                <thead>
+                    <tr>
+                        <th>Service</th>
+                        <th>Vehicle</th>
+                        {% if not is_service_provider %}
+                        <th>Provider</th>
+                        {% else %}
+                        <th>Owner</th>
+                        {% endif %}
+                        <th>Date</th>
+                        <th>Status</th>
+                        <th>Amount</th>
+                        <th>Payment</th>
+                        <th>Rating</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in history %}
+                    <tr>
+                        <td>
+                            <div style="display: flex; gap: 1rem; align-items: center;">
+                                <div class="service-item-icon">
+                                    {% if item.service_type == "maintenance" %}🛠️{% endif %}
+                                    {% if item.service_type == "repair" %}🔧{% endif %}
+                                    {% if item.service_type == "oil_change" %}🔋{% endif %}
+                                    {% if item.service_type == "tire_service" %}🚗{% endif %}
+                                    {% if item.service_type == "brake_service" %}🛑{% endif %}
+                                </div>
+                                <div>
+                                    <div style="font-weight: 600;">{{ item.get_service_type_display }}</div>
+                                    <div style="font-size: 0.75rem; color: #64748b;">ID: #SRV-{{ item.id }}</div>
+                                </div>
+                            </div>
+                        </td>
+                        <td>{{ item.vehicle.make }} {{ item.vehicle.model }}<br>
+                            <span style="font-size: 0.85rem; color: #64748b;">{{ item.vehicle.plate_number }}</span>
+                        </td>
+                        {% if not is_service_provider %}
+                        <td>
+                            {% if item.provider %}
+                            <span style="color: #cbd5e1;">{{ item.provider.username }}</span>
+                            {% else %}
+                            <span style="color: #64748b;">-</span>
+                            {% endif %}
+                        </td>
+                        {% else %}
+                        <td>
+                            <span style="color: #cbd5e1;">{{ item.vehicle.owner.username }}</span>
+                        </td>
+                        {% endif %}
+                        <td style="font-size: 0.85rem;">{{ item.scheduled_date|date:"M d, Y H:i" }}</td>
+                        <td>
+                            <span class="status-badge status-{{ item.status }}">{{ item.get_status_display }}</span>
+                        </td>
+                        <td style="font-weight: 700; color: white;">₹{{ item.amount }}</td>
+                        <td>
+                            {% if item.status == 'completed' %}
+                                {% if item.payments.exists %}
+                                <span style="color: #10b981; font-size: 0.85rem; font-weight: 700;">✅ Paid</span>
+                                {% else %}
+                                    {% if not is_service_provider %}
+                                    <a href="{% url 'checkout' 'service' item.id %}" class="btn-primary" style="padding: 0.4rem 0.8rem; font-size: 0.75rem;">Pay Now</a>
+                                    {% else %}
+                                        {% if item.amount > 0 %}
+                                        <span style="color: #fbbf24; font-size: 0.85rem;">Pending Payment</span>
+                                        {% else %}
+                                        <button onclick="openActionModal('{{ item.id }}', 'update')" class="btn-primary" style="padding: 0.4rem 0.8rem; font-size: 0.75rem; background: var(--secondary); color: black;">Generate Bill</button>
+                                        {% endif %}
+                                    {% endif %}
+                                {% endif %}
+                            {% else %}
+                            <span style="color: #71717a; font-size: 0.85rem;">-</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if item.rating > 0 %}
+                            <span style="color: #f59e0b;">⭐ {{ item.rating }}</span>
+                            {% else %}
+                            <span style="color: #64748b;">-</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <p>No service history found.</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<script>
+  function openActionModal(id, action) {
+    document.getElementById('actionModal').style.display = 'flex';
+    document.getElementById('actionForm').action = "/ui/services/action/" + id + "/";
+    document.getElementById('action_type').value = action;
+    document.getElementById('amount_input').value = '';
+
+    // Set min return time to now
+    const returnInput = document.getElementById('estimated_return_time');
+    const now = new Date();
+    now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
+    returnInput.min = now.toISOString().slice(0, 16);
+
+    const title = document.getElementById('actionModalTitle');
+    title.innerText = 'Generate Bill & Complete Service';
+  }
+
+  function closeActionModal() {
+    document.getElementById('actionModal').style.display = 'none';
+  }
+</script>
+
+<!-- Action Modal (Generate Bill) -->
+<div id="actionModal"
+  style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.85); z-index: 2000; align-items: center; justify-content: center;">
+  <div
+    style="background: #0a0a0a; padding: 2.5rem; border-radius: 4px; width: 90%; max-width: 450px; border: 2px solid var(--glass-border); box-shadow: 0 0 30px rgba(220, 38, 38, 0.2);">
+    <h2 id="actionModalTitle" style="margin-bottom: 1.5rem; text-align: center; color: white; letter-spacing: 2px; font-family: 'Teko', sans-serif; text-transform: uppercase;">Action Required</h2>
+    <form id="actionForm" method="POST" action="">
+      {% csrf_token %}
+      <input type="hidden" name="action" id="action_type" value="">
+      
+      <div class="form-group" style="margin-bottom: 2rem;">
+        <label style="display: block; font-size: 0.85rem; font-weight: 700; color: #71717a; text-transform: uppercase; margin-bottom: 0.5rem;">Estimated Return time</label>
+        <input type="datetime-local" name="estimated_return_time" id="estimated_return_time" 
+          style="width: 100%; background: rgba(255, 255, 255, 0.03); border: 1px solid var(--glass-border); border-radius: 4px; padding: 0.85rem 1rem; color: white;" required>
+      </div>
+
+      <div class="form-group" style="margin-bottom: 2rem;">
+        <label style="display: block; font-size: 0.85rem; font-weight: 700; color: #71717a; text-transform: uppercase; margin-bottom: 0.5rem;">Final Billing Amount (₹)</label>
+        <input type="number" step="0.01" name="amount" id="amount_input" placeholder="0.00"
+          style="width: 100%; background: rgba(255, 255, 255, 0.03); border: 1px solid var(--glass-border); border-radius: 4px; padding: 0.85rem 1rem; color: white;" required>
+      </div>
+
+      <div style="display: flex; gap: 1rem;">
+        <button type="button" onclick="closeActionModal()"
+          style="flex: 1; padding: 0.85rem; background: transparent; border: 1px solid var(--glass-border); color: white; border-radius: 4px; cursor: pointer; text-transform: uppercase; font-weight: 700; letter-spacing: 1px;">Cancel</button>
+        <button type="submit" class="btn-primary" style="flex: 1;">Finalize Bill</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

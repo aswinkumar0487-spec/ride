@@ -1,0 +1,199 @@
+{% extends 'base.html' %}
+
+{% block title %}My Earnings - RideHailing{% endblock %}
+
+{% block extra_head %}
+<style>
+    .earnings-container {
+        padding: 4rem 2rem;
+        max-width: 1200px;
+        margin: 0 auto;
+    }
+
+    .page-header {
+        margin-bottom: 3rem;
+        text-align: center;
+    }
+
+    .page-header h1 {
+        font-size: 3rem;
+        font-weight: 800;
+        margin-bottom: 1rem;
+    }
+
+    .earnings-summary {
+        background: var(--glass);
+        backdrop-filter: blur(12px);
+        border: 1px solid var(--glass-border);
+        padding: 3rem;
+        border-radius: 32px;
+        text-align: center;
+        margin-bottom: 3rem;
+        position: relative;
+        overflow: hidden;
+    }
+
+    .earnings-summary::before {
+        content: '';
+        position: absolute;
+        top: -50%;
+        left: -50%;
+        width: 200%;
+        height: 200%;
+        background: radial-gradient(circle, rgba(16, 185, 129, 0.05) 0%, transparent 50%);
+        pointer-events: none;
+    }
+
+    .summary-label {
+        font-size: 1rem;
+        color: #94a3b8;
+        text-transform: uppercase;
+        letter-spacing: 2px;
+        margin-bottom: 1rem;
+    }
+
+    .summary-value {
+        font-size: 4rem;
+        font-weight: 900;
+        color: #10b981;
+        margin-bottom: 0.5rem;
+    }
+
+    .summary-stats {
+        display: flex;
+        justify-content: center;
+        gap: 3rem;
+        margin-top: 2rem;
+        padding-top: 2rem;
+        border-top: 1px solid var(--glass-border);
+    }
+
+    .mini-stat .label {
+        font-size: 0.8rem;
+        color: #64748b;
+        margin-bottom: 0.25rem;
+    }
+
+    .mini-stat .value {
+        font-size: 1.25rem;
+        font-weight: 700;
+        color: white;
+    }
+
+    .transaction-card {
+        background: var(--glass);
+        backdrop-filter: blur(12px);
+        border: 1px solid var(--glass-border);
+        border-radius: 24px;
+        overflow: hidden;
+    }
+
+    .admin-table {
+        width: 100%;
+        border-collapse: collapse;
+    }
+
+    .admin-table th {
+        text-align: left;
+        padding: 1.25rem 2rem;
+        color: #64748b;
+        font-size: 0.85rem;
+        text-transform: uppercase;
+        font-weight: 700;
+        border-bottom: 1px solid var(--glass-border);
+    }
+
+    .admin-table td {
+        padding: 1.25rem 2rem;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        color: #e2e8f0;
+    }
+
+    .status-badge {
+        padding: 0.25rem 0.75rem;
+        border-radius: 99px;
+        font-size: 0.7rem;
+        font-weight: 700;
+        text-transform: uppercase;
+    }
+
+    .status-COMPLETED {
+        background: rgba(16, 185, 129, 0.1);
+        color: #10b981;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="earnings-container">
+    <div class="page-header">
+        <h1>Revenue <span style="color: #10b981;">Pulse</span></h1>
+        <p style="color: #94a3b8;">Detailed tracking of your professional earnings and service history.</p>
+    </div>
+
+    <div class="earnings-summary">
+        <div class="summary-label">Total Professional Earning</div>
+        <div class="summary-value">₹{{ total_earnings|floatformat:2 }}</div>
+
+        <div class="summary-stats">
+            <div class="mini-stat">
+                <div class="label">Total Jobs</div>
+                <div class="value">{{ transactions.count }}</div>
+            </div>
+            <div class="mini-stat">
+                <div class="label">Completed Payouts</div>
+                <div class="value">{{ transactions.count }}</div>
+            </div>
+            <div class="mini-stat">
+                <div class="label">Pending Clearance</div>
+                <div class="value">₹0.00</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="transaction-card">
+        <div style="padding: 1.5rem 2rem; border-bottom: 1px solid var(--glass-border);">
+            <h3 style="color: white; font-weight: 600;">Payout History</h3>
+        </div>
+        <div style="overflow-x: auto;">
+            <table class="admin-table">
+                <thead>
+                    <tr>
+                        <th>Date</th>
+                        <th>Service Type</th>
+                        <th>Reference</th>
+                        <th>Amount</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for tx in transactions %}
+                    <tr>
+                        <td style="color: #94a3b8;">{{ tx.created_at|date:"M d, Y" }}</td>
+                        <td>
+                            {% if tx.ride %}
+                            <span style="color: #6366f1;">🚗 Ride Hailing</span>
+                            {% elif tx.service %}
+                            <span style="color: #8b5cf6;">🔧 Vehicle Service</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <div style="font-weight: 600;">#TXN-{{ tx.id }}</div>
+                            <div style="font-size: 0.75rem; color: #64748b;">Ref: {% if tx.ride %}Ride #{{ tx.ride.id
+                                }}{% else %}Service #{{ tx.service.id }}{% endif %}</div>
+                        </td>
+                        <td><strong style="color: #10b981;">₹{{ tx.amount }}</strong></td>
+                        <td><span class="status-badge status-{{ tx.status }}">{{ tx.get_status_display }}</span></td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="5" style="text-align: center; padding: 4rem; color: #64748b;">No earnings recorded
+                            yet. Let's get to work!</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

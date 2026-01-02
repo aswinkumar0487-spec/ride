@@ -1,0 +1,436 @@
+{% extends 'base.html' %}
+
+{% block title %}Vehicle Service - RideHailing{% endblock %}
+
+{% block extra_head %}
+<style>
+  .service-container {
+    padding: 4rem 2rem;
+    max-width: 1300px;
+    margin: 0 auto;
+  }
+
+  .page-header {
+    margin-bottom: 3rem;
+    text-align: center;
+  }
+
+  .page-header h1 {
+    font-size: clamp(2.5rem, 8vw, 4rem);
+    letter-spacing: 2px;
+  }
+
+  .grid-container {
+    display: grid;
+    grid-template-columns: 380px 1fr;
+    gap: 2.5rem;
+    align-items: start;
+  }
+
+  .card {
+    background: var(--glass);
+    border: 2px solid var(--glass-border);
+    border-radius: 4px;
+    padding: 2rem;
+    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4);
+    margin-bottom: 2rem;
+  }
+
+  .form-control {
+    width: 100%;
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid var(--glass-border);
+    border-radius: 4px;
+    padding: 0.85rem 1rem;
+    color: white;
+    font-size: 1rem;
+    transition: all 0.3s ease;
+  }
+
+  .form-control:focus {
+    outline: none;
+    border-color: var(--primary);
+    background: rgba(255, 255, 255, 0.08);
+    box-shadow: 0 0 15px rgba(249, 115, 22, 0.2);
+  }
+
+  select.form-control option {
+    background-color: #0a0a0a;
+    color: white;
+  }
+
+  /* Progress Tracking */
+  .tracking-card {
+    border-left: 6px solid var(--primary);
+  }
+
+  .progress-container {
+    margin-top: 1.5rem;
+    background: rgba(255, 255, 255, 0.05);
+    border-radius: 2px;
+    height: 12px;
+    overflow: hidden;
+    position: relative;
+    border: 1px solid var(--glass-border);
+  }
+
+  .progress-bar {
+    height: 100%;
+    background: linear-gradient(to right, var(--primary), var(--secondary));
+    transition: width 1s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  .btn-primary {
+    background: var(--primary);
+    border: none;
+    color: black;
+    padding: 0.85rem 1.5rem;
+    border-radius: 4px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    text-decoration: none;
+  }
+
+  .btn-primary:hover {
+    transform: skewX(-10deg);
+    background: white;
+    box-shadow: 0 0 25px rgba(249, 115, 22, 0.4);
+  }
+
+
+  .grid-container.full-width {
+    grid-template-columns: 1fr;
+  }
+
+  @media (max-width: 968px) {
+    .grid-container {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="service-container">
+  {% if messages %}
+  <div style="margin-bottom: 2rem;">
+    {% for message in messages %}
+    <div
+      style="padding: 1rem 1.5rem; border-radius: 16px; background: rgba(16, 185, 129, 0.1); border: 1px solid rgba(16, 185, 129, 0.2); color: #6ee7b7; text-align: center; margin-bottom: 1rem; backdrop-filter: blur(10px);">
+      {{ message }}
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  <div class="page-header">
+    {% if is_service_provider %}
+    <h1>Service Queue</h1>
+    <p>Manage your currently open service appointments.</p>
+    {% else %}
+    <h1>Vehicle Service Hub</h1>
+    <p>Premium maintenance and real-time tracking for your fleet.</p>
+    {% endif %}
+    <div style="margin-top: 1rem;">
+      <a href="/services/history/"
+        style="color: var(--primary); text-decoration: none; font-weight: 600; font-size: 0.95rem;">
+        📜 View Service History →
+      </a>
+    </div>
+
+  </div>
+
+  <div class="grid-container {% if is_service_provider or user.is_staff %}full-width{% endif %}">
+    <!-- Booking Section -->
+    {% if not is_service_provider and not user.is_staff %}
+    <div class="booking-sidebar">
+      {% if user.profile.user_type == 'RIDER' %}
+      <div class="card">
+        <h2 class="card-title">
+          <span>📅</span> Book Service
+        </h2>
+        {% if vehicles %}
+        <form method="POST">
+          {% csrf_token %}
+          <div class="form-group">
+            <label for="vehicle_id">Select Vehicle</label>
+            <select name="vehicle_id" id="vehicle_id" class="form-control" required>
+              {% for vehicle in vehicles %}
+              <option value="{{ vehicle.id }}">{{ vehicle.plate_number }} - {{ vehicle.make }} {{ vehicle.model }}
+              </option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="service_type">Service Type</label>
+            <select name="service_type" id="service_type" class="form-control" required>
+              {% for val, label in service_types %}
+              <option value="{{ val }}">{{ label }}</option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="scheduled_date">Preferred Date & Time</label>
+            <input type="datetime-local" name="scheduled_date" id="scheduled_date" class="form-control" required>
+          </div>
+
+          <div class="form-group">
+            <label for="description">Additional Notes</label>
+            <textarea name="description" id="description" class="form-control" rows="3"
+              placeholder="Any specific issues?"></textarea>
+          </div>
+
+          <button type="submit" class="btn-primary" style="width: 100%;">
+            Confirm Booking
+          </button>
+        </form>
+        {% else %}
+        <div class="empty-state" style="padding: 2rem 0;">
+          <p>You need to add a vehicle first.</p>
+          <a href="/my-vehicles/" class="btn-primary" style="margin-top: 1rem; width: 100%;">Add Vehicle</a>
+        </div>
+        {% endif %}
+      </div>
+
+      <div class="card" style="background: rgba(220, 38, 38, 0.05); border-color: rgba(220, 38, 38, 0.1);">
+        <h3 style="font-size: 1.1rem; margin-bottom: 1rem; color: white;">Need Help?</h3>
+        <p style="font-size: 0.85rem; color: #71717a; line-height: 1.6;">Our support team is available 24/7 for
+          emergency repairs and roadside assistance.</p>
+        <button class="btn-primary"
+          style="margin-top: 1.5rem; width: 100%; background: transparent; border: 1px solid var(--glass-border); color: white;">Contact
+          Support</button>
+      </div>
+      {% endif %}
+    </div>
+    {% endif %}
+
+    <!-- Tracking and History Section -->
+    <div class="main-content">
+      {% if not user.is_staff %}
+      <!-- Active Services / Tracking -->
+      <h2
+        style="font-size: 1.5rem; margin-bottom: 1.5rem; display: flex; align-items: center; gap: 0.5rem; color: white;">
+        <span style="color: var(--primary);">🛰️</span> Live Tracking
+      </h2>
+
+      {% for item in active_services %}
+      <div class="card tracking-card">
+        <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 1.5rem;">
+          <div style="display: flex; gap: 1rem; align-items: center;">
+            <div class="service-item-icon">
+              {% if item.service_type == "maintenance" %}🛠️{% endif %}
+              {% if item.service_type == "repair" %}🔧{% endif %}
+              {% if item.service_type == "oil_change" %}🔋{% endif %}
+            </div>
+            <div>
+              <h3 style="font-size: 1.2rem; color: white; margin: 0;">{{ item.get_service_type_display }}</h3>
+              <p style="color: #94a3b8; font-size: 0.9rem; margin: 0;">{{ item.vehicle.make }} {{ item.vehicle.model }}
+                ({{ item.vehicle.plate_number }})</p>
+            </div>
+          </div>
+          <span class="status-badge status-{{ item.status }}">{{ item.get_status_display }}</span>
+        </div>
+
+        <div class="progress-info">
+          <div style="display: flex; justify-content: space-between; margin-bottom: 0.5rem;">
+            <span style="font-size: 0.9rem; color: white; font-weight: 500;">Service Progress</span>
+            <span style="font-size: 0.9rem; color: var(--primary); font-weight: 700;">{{ item.progress }}%</span>
+          </div>
+          <div class="progress-container">
+            <div class="progress-bar" data-progress="{{ item.progress }}%"></div>
+          </div>
+          <div class="progress-labels">
+            <span>Received</span>
+            <span>In Progress</span>
+            <span>Final Inspection</span>
+            <span>Ready</span>
+          </div>
+        </div>
+
+        <div
+          style="margin-top: 1.5rem; padding-top: 1.5rem; border-top: 1px solid rgba(255,255,255,0.05); display: flex; justify-content: space-between; align-items: center;">
+          <div style="font-size: 0.85rem; color: #94a3b8;">
+            <span style="margin-right: 1rem;">📅 <strong>Scheduled:</strong> {{ item.scheduled_date }}</span>
+            {% if item.estimated_return_time %}
+            <br>
+            <span style="color: var(--secondary);">🕒 <strong>Est. Return:</strong> {{ item.estimated_return_time|date:"M d, H:i" }}</span>
+            {% endif %}
+            {% if item.amount > 0 %}
+            <br>
+            <span style="color: #10b981;">💰 <strong>Allocated Amount:</strong> ₹{{ item.amount }}</span>
+            {% endif %}
+          </div>
+          <div style="display: flex; gap: 0.5rem;">
+            {% if is_service_provider %}
+            {% if item.status == 'scheduled' %}
+            <button onclick="openActionModal('{{ item.id }}', 'accept')" class="btn-primary"
+              style="padding: 0.5rem 1rem; font-size: 0.8rem;">Accept Service</button>
+            <a href="{% url 'simulate_service_action' item.id %}?action=reject" class="btn-primary"
+              style="padding: 0.5rem 1rem; font-size: 0.8rem; background: rgba(239, 68, 68, 0.1); border: 1px solid rgba(239, 68, 68, 0.2); color: #ef4444;">Reject</a>
+            {% elif item.status == 'in_progress' and item.provider == request.user %}
+            <button onclick="openActionModal('{{ item.id }}', 'update')" class="btn-primary"
+              style="padding: 0.5rem 1rem; font-size: 0.8rem; background: var(--secondary);">Update Progress</button>
+            {% endif %}
+            {% endif %}
+            <button
+              style="background: none; border: 1px solid var(--glass-border); color: #71717a; padding: 0.5rem 1rem; border-radius: 4px; font-size: 0.8rem; cursor: pointer;">View
+              Details</button>
+          </div>
+        </div>
+      </div>
+      {% empty %}
+      <div class="card">
+        <div class="empty-state">
+          <p>No active services being tracked right now.</p>
+        </div>
+      </div>
+      {% endfor %}
+      {% endif %}
+
+    </div>
+  </div>
+</div>
+
+<script>
+  // Simple animation for progress bars on load
+  document.addEventListener('DOMContentLoaded', () => {
+    // Set min date for scheduling (client-side validation)
+    const dateInput = document.getElementById('scheduled_date');
+    if (dateInput) {
+        const now = new Date();
+        now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
+        dateInput.min = now.toISOString().slice(0, 16);
+    }
+
+    const bars = document.querySelectorAll('.progress-bar');
+    bars.forEach(bar => {
+      const targetWidth = bar.getAttribute('data-progress');
+      bar.style.width = '0%';
+      setTimeout(() => {
+        bar.style.width = targetWidth;
+      }, 300);
+    });
+  });
+</script>
+
+<div id="rateModal"
+  style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); z-index: 2000; align-items: center; justify-content: center;">
+  <div
+    style="background: #1e293b; padding: 2rem; border-radius: 16px; width: 90%; max-width: 400px; border: 1px solid var(--glass-border);">
+    <h3 style="margin-bottom: 1.5rem; text-align: center;">Rate Service</h3>
+    <form id="rateForm" method="POST" action="">
+      {% csrf_token %}
+      <div style="display: flex; justify-content: center; gap: 0.5rem; margin-bottom: 1.5rem;">
+        {% for i in "12345" %}
+        <label style="cursor: pointer;">
+          <input type="radio" name="rating" value="{{ forloop.counter }}" required style="display: none;"
+            onchange="updateStars(this.value)">
+          <span class="star-icon" data-value="{{ forloop.counter }}" style="font-size: 2rem; color: #475569;">★</span>
+        </label>
+        {% endfor %}
+      </div>
+      <textarea name="feedback" placeholder="Share your feedback (optional)..."
+        style="width: 100%; background: rgba(255,255,255,0.05); border: 1px solid var(--glass-border); color: white; padding: 0.75rem; border-radius: 8px; min-height: 100px; margin-bottom: 1.5rem;"></textarea>
+      <div style="display: flex; gap: 1rem;">
+        <button type="button" onclick="closeRateModal()"
+          style="flex: 1; padding: 0.75rem; background: transparent; border: 1px solid var(--glass-border); color: white; border-radius: 8px; cursor: pointer;">Cancel</button>
+        <button type="submit"
+          style="flex: 1; padding: 0.75rem; background: var(--primary); border: none; color: white; border-radius: 8px; cursor: pointer;">Submit</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+  function openRateModal(id) {
+    document.getElementById('rateModal').style.display = 'flex';
+    const form = document.getElementById('rateForm');
+    // services urls are under /ui/services/, but that is a view path.
+    // Wait, the url I added is 'ui/services/feedback/<int:service_id>/'
+    // That is under the ROOT urlconf because `rides/urls.py` defines it directly.
+    form.action = "/ui/services/feedback/" + id + "/";
+
+    // Reset stars
+    updateStars(0);
+  }
+
+  function closeRateModal() {
+    document.getElementById('rateModal').style.display = 'none';
+  }
+
+  function updateStars(value) {
+    document.querySelectorAll('.star-icon').forEach(star => {
+      if (parseInt(star.getAttribute('data-value')) <= value) {
+        star.style.color = '#f59e0b';
+      } else {
+        star.style.color = '#475569';
+      }
+    });
+  }
+
+  // Close on click outside
+  document.getElementById('rateModal').addEventListener('click', function (e) {
+    if (e.target === this) closeRateModal();
+  });
+
+  function openActionModal(id, action) {
+    document.getElementById('actionModal').style.display = 'flex';
+    document.getElementById('actionForm').action = "/ui/services/action/" + id + "/";
+    document.getElementById('action_type').value = action;
+    document.getElementById('amount').value = '';
+
+    // Set min return time to now
+    const returnInput = document.getElementById('estimated_return_time');
+    const now = new Date();
+    now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
+    returnInput.min = now.toISOString().slice(0, 16);
+
+    const title = document.getElementById('actionModalTitle');
+    title.innerText = action === 'accept' ? 'Accept Service Request' : 'Update Service Progress';
+  }
+
+  function closeActionModal() {
+    document.getElementById('actionModal').style.display = 'none';
+  }
+</script>
+
+<!-- Action Modal (Accept/Update) -->
+<div id="actionModal"
+  style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.85); z-index: 2000; align-items: center; justify-content: center;">
+  <div
+    style="background: #0a0a0a; padding: 2.5rem; border-radius: 4px; width: 90%; max-width: 450px; border: 2px solid var(--glass-border); box-shadow: 0 0 30px rgba(220, 38, 38, 0.2);">
+    <h2 id="actionModalTitle" style="margin-bottom: 1.5rem; text-align: center; color: white; letter-spacing: 2px;">Action Required</h2>
+    <form id="actionForm" method="POST" action="">
+      {% csrf_token %}
+      <input type="hidden" name="action" id="action_type" value="">
+
+      <div class="form-group" style="margin-bottom: 2rem;">
+        <label for="estimated_return_time">Estimated Return time</label>
+        <p style="font-size: 0.8rem; color: #71717a; margin-bottom: 0.5rem;">When will the vehicle be ready for pickup?</p>
+        <input type="datetime-local" name="estimated_return_time" id="estimated_return_time" class="form-control" required>
+      </div>
+
+      <div class="form-group" style="margin-bottom: 2rem;">
+        <label for="amount">Allocate Amount (₹)</label>
+        <p style="font-size: 0.8rem; color: #71717a; margin-bottom: 0.5rem;">Enter the estimated or final cost of service.</p>
+        <input type="number" step="0.01" name="amount" id="amount" class="form-control" placeholder="0.00" required>
+      </div>
+
+      <div style="display: flex; gap: 1rem;">
+        <button type="button" onclick="closeActionModal()"
+          style="flex: 1; padding: 0.85rem; background: transparent; border: 1px solid var(--glass-border); color: white; border-radius: 4px; cursor: pointer; text-transform: uppercase; font-weight: 700;">Cancel</button>
+        <button type="submit" class="btn-primary" style="flex: 1;">Confirm Action</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

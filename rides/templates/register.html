@@ -1,0 +1,270 @@
+{% extends 'base.html' %}
+
+{% block title %}Register - RideHailing{% endblock %}
+
+{% block content %}
+<style>
+    .auth-container {
+        min-height: calc(100vh - 80px - 100px);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 4rem 2rem;
+    }
+
+    .login-card {
+        background: var(--glass);
+        backdrop-filter: blur(20px);
+        border: 2px solid var(--glass-border);
+        padding: 3rem;
+        border-radius: 4px;
+        width: 100%;
+        max-width: 500px;
+        box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.8);
+        animation: slideUp 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+        position: relative;
+    }
+
+    .login-card::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 4px;
+        background: linear-gradient(to right, var(--primary), var(--secondary));
+    }
+
+    .card-logo {
+        font-size: 2.5rem;
+        font-family: 'Teko', sans-serif;
+        font-weight: 700;
+        background: linear-gradient(to right, var(--primary), var(--secondary));
+        -webkit-background-clip: text;
+        background-clip: text;
+        -webkit-text-fill-color: transparent;
+        text-align: center;
+        margin-bottom: 1.5rem;
+        letter-spacing: 2px;
+    }
+
+    h2 {
+        font-family: 'Teko', sans-serif;
+        font-size: 2.2rem;
+        text-transform: uppercase;
+        margin-bottom: 0.5rem;
+        text-align: center;
+        letter-spacing: 1px;
+    }
+
+    p.welcome {
+        color: #71717a;
+        text-align: center;
+        margin-bottom: 2.5rem;
+        text-transform: uppercase;
+        font-weight: 600;
+        font-size: 0.9rem;
+        letter-spacing: 1px;
+    }
+
+    label {
+        display: block;
+        font-size: 0.85rem;
+        font-weight: 700;
+        margin-bottom: 0.5rem;
+        color: #71717a;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+    }
+
+    input, select, textarea {
+        width: 100%;
+        padding: 1rem 1.25rem;
+        background: rgba(255, 255, 255, 0.03);
+        border: 1px solid var(--glass-border);
+        border-radius: 4px;
+        color: white;
+        font-size: 1rem;
+        transition: all 0.3s ease;
+    }
+
+    input:focus, select:focus, textarea:focus {
+        outline: none;
+        border-color: var(--primary);
+        background: rgba(255, 255, 255, 0.08);
+        box-shadow: 0 0 15px rgba(249, 115, 22, 0.2);
+    }
+
+    .btn-login {
+        width: 100%;
+        padding: 1.25rem;
+        background: var(--primary);
+        color: black;
+        border: none;
+        border-radius: 4px;
+        font-size: 1.1rem;
+        font-weight: 700;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        margin-top: 1rem;
+        text-transform: uppercase;
+        letter-spacing: 2px;
+    }
+
+    .btn-login:hover {
+        background: white;
+        transform: skewX(-10deg);
+        box-shadow: 0 0 30px rgba(249, 115, 22, 0.4);
+    }
+
+    @media (max-width: 640px) {
+        .form-grid {
+            grid-template-columns: 1fr;
+        }
+
+        .full-width {
+            grid-column: span 1;
+        }
+
+        .login-card {
+            padding: 2rem;
+        }
+    }
+</style>
+
+<div class="auth-container">
+    <div class="login-card">
+        <div class="card-logo">RIDEHAILING</div>
+        <h2>Create an account</h2>
+        <p class="welcome">Join our premium mobility network today</p>
+
+        {% if messages %}
+        <div style="margin-bottom: 1rem;">
+            {% for message in messages %}
+            <div
+                style="padding: 1rem; border-radius: 8px; background: rgba(239, 68, 68, 0.1); border: 1px solid rgba(239, 68, 68, 0.2); color: #fca5a5; font-size: 0.9rem; margin-bottom: 0.5rem;">
+                {{ message }}
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+
+        <form action="/register/" method="POST">
+            {% csrf_token %}
+            <div class="form-group">
+                <label>I am registering as</label>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-top: 0.5rem;">
+                    <div class="role-option" onclick="selectRole('user')" id="role-user"
+                        style="padding: 1rem; background: rgba(255, 255, 255, 0.05); border: 1px solid var(--glass-border); border-radius: 12px; text-align: center; cursor: pointer; transition: all 0.3s ease;">
+                        <span style="display: block; font-size: 1.25rem; margin-bottom: 0.25rem;">👤</span>
+                        <span style="font-weight: 600;">Regular User</span>
+                    </div>
+                    <div class="role-option" onclick="selectRole('provider')" id="role-provider"
+                        style="padding: 1rem; background: rgba(255, 255, 255, 0.05); border: 1px solid var(--glass-border); border-radius: 12px; text-align: center; cursor: pointer; transition: all 0.3s ease;">
+                        <span style="display: block; font-size: 1.25rem; margin-bottom: 0.25rem;">🛠️</span>
+                        <span style="font-weight: 600;">Service Provider</span>
+                    </div>
+                </div>
+                <input type="hidden" name="base_role" id="base_role" value="user">
+            </div>
+
+            <div id="provider-type-group" class="form-group" style="display: none; animation: fadeIn 0.4s ease;">
+                <label for="user_type">Select Service Type</label>
+                <select name="user_type" id="user_type"
+                    style="width: 100%; padding: 1rem 1.25rem; background: rgba(255, 255, 255, 0.05); border: 1px solid var(--glass-border); border-radius: 12px; color: white; font-size: 1rem; transition: all 0.3s ease; font-family: inherit; appearance: none; cursor: pointer;">
+                    <option value="DRIVER" style="background: #1e293b;">Driver (Rides & Delivery)</option>
+                    <option value="SERVICE_CENTRE" style="background: #1e293b;">Service Centre (Maintenance & Repairs)
+                    </option>
+                </select>
+            </div>
+
+            <script>
+                function selectRole(role) {
+                    document.getElementById('base_role').value = role;
+
+                    // Reset styles
+                    document.getElementById('role-user').style.borderColor = 'var(--glass-border)';
+                    document.getElementById('role-user').style.background = 'rgba(255, 255, 255, 0.05)';
+                    document.getElementById('role-provider').style.borderColor = 'var(--glass-border)';
+                    document.getElementById('role-provider').style.background = 'rgba(255, 255, 255, 0.05)';
+
+                    // Highlight selected
+                    const selected = document.getElementById('role-' + role);
+                    selected.style.borderColor = 'var(--primary)';
+                    selected.style.background = 'rgba(99, 102, 241, 0.1)';
+
+                    // Show/hide provider types
+                    const providerGroup = document.getElementById('provider-type-group');
+                    if (role === 'provider') {
+                        providerGroup.style.display = 'block';
+                    } else {
+                        providerGroup.style.display = 'none';
+                        // Ensure RIDER is set if user is selected
+                        const select = document.getElementById('user_type');
+                        // Add hidden rider option if not there or just handle in view
+                    }
+                }
+
+                // Initialize
+                selectRole('user');
+            </script>
+
+            <style>
+                @keyframes fadeIn {
+                    from {
+                        opacity: 0;
+                        transform: translateY(-10px);
+                    }
+
+                    to {
+                        opacity: 1;
+                        transform: translateY(0);
+                    }
+                }
+            </style>
+            <div class="form-grid">
+                <div class="form-group">
+                    <label for="first_name">First Name</label>
+                    <input type="text" name="first_name" id="first_name" placeholder="John" required>
+                </div>
+                <div class="form-group">
+                    <label for="last_name">Last Name</label>
+                    <input type="text" name="last_name" id="last_name" placeholder="Doe" required>
+                </div>
+                <div class="form-group full-width">
+                    <label for="email">Email Address</label>
+                    <input type="email" name="email" id="email" placeholder="john@example.com" required>
+                </div>
+                <div class="form-group">
+                    <label for="phone_number">Phone Number</label>
+                    <input type="text" name="phone_number" id="phone_number" placeholder="+1 (555) 000-0000" required>
+                </div>
+                <div class="form-group">
+                    <label for="address">Address</label>
+                    <input type="text" name="address" id="address" placeholder="123 Street, City, Country" required>
+                </div>
+                <div class="form-group full-width">
+                    <label for="bio">Personal Biography</label>
+                    <textarea name="bio" id="bio" placeholder="Tell us a bit about yourself..."
+                        style="width: 100%; padding: 1rem 1.25rem; background: rgba(255, 255, 255, 0.05); border: 1px solid var(--glass-border); border-radius: 12px; color: white; font-size: 1rem; transition: all 0.3s ease; font-family: inherit; resize: vertical; min-height: 100px;"></textarea>
+                </div>
+                <div class="form-group full-width">
+                    <label for="password">Password</label>
+                    <input type="password" name="password" id="password" placeholder="••••••••" required>
+                </div>
+                <div class="form-group full-width">
+                    <label for="confirm_password">Confirm Password</label>
+                    <input type="password" name="confirm_password" id="confirm_password" placeholder="••••••••"
+                        required>
+                </div>
+            </div>
+
+            <button type="submit" class="btn-login">Create Account</button>
+        </form>
+
+        <div class="footer-links">
+            <p>Already have an account? <a href="/login/">Sign in</a></p>
+        </div>
+    </div>
+</div>
+{% endblock %}

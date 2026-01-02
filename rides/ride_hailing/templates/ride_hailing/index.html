@@ -1,0 +1,570 @@
+{% extends 'base.html' %}
+
+{% block title %}Book a Ride - RideHailing{% endblock %}
+
+{% block extra_head %}
+<style>
+  .rides-container {
+    padding: 4rem 2rem;
+    max-width: 1200px;
+    margin: 0 auto;
+  }
+
+  .page-header {
+    margin-bottom: 3rem;
+    text-align: center;
+  }
+
+    .page-header h1 {
+        font-family: 'Teko', sans-serif;
+        font-size: clamp(2.5rem, 8vw, 4rem);
+        letter-spacing: 2px;
+    }
+
+    .card {
+        background: var(--dark);
+        border: 2px solid var(--glass-border);
+        border-radius: 4px;
+        padding: 2.5rem;
+        box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4);
+    }
+
+    .form-control {
+        width: 100%;
+        background: rgba(255, 255, 255, 0.03);
+        border: 1px solid var(--glass-border);
+        border-radius: 4px;
+        padding: 0.85rem 1.25rem;
+        color: white;
+        font-size: 1rem;
+        transition: all 0.3s ease;
+    }
+
+    .form-control:focus {
+        outline: none;
+        border-color: var(--primary);
+        background: rgba(255, 255, 255, 0.08);
+        box-shadow: 0 0 15px rgba(220, 38, 38, 0.2);
+    }
+
+    .btn-primary {
+        background: var(--primary);
+        color: black;
+        border: none;
+        padding: 1rem;
+        border-radius: 4px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 2px;
+        cursor: pointer;
+        transition: all 0.3s ease;
+    }
+
+    .btn-primary:hover {
+        transform: skewX(-10deg);
+        background: white;
+        box-shadow: 0 0 30px rgba(220, 38, 38, 0.4);
+    }
+
+    .vehicle-card {
+        background: rgba(255, 255, 255, 0.02);
+        border: 1px solid var(--glass-border);
+        border-radius: 4px;
+        padding: 1.5rem;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 0.5rem;
+        cursor: pointer;
+        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .vehicle-card.active {
+        border-color: var(--primary);
+        background: rgba(220, 38, 38, 0.1);
+        box-shadow: 0 0 20px rgba(220, 38, 38, 0.2);
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="rides-container">
+  {% if messages %}
+  <div style="margin-bottom: 2rem; max-width: 800px; margin-left: auto; margin-right: auto;">
+    {% for message in messages %}
+    <div
+      style="padding: 1rem 1.5rem; border-radius: 12px; background: rgba(16, 185, 129, 0.1); border: 1px solid rgba(16, 185, 129, 0.2); color: #6ee7b7; text-align: center; margin-bottom: 1rem;">
+      {{ message }}
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  {% if is_provider %}
+  <!-- DRIVER FEED INTERFACE -->
+  <div class="page-header">
+    <h1>Ride Feed</h1>
+    <p>Real-time mobility requests waiting for assignment.</p>
+  </div>
+
+  <div style="max-width: 900px; margin: 0 auto;">
+    <div class="card">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem;">
+        <h2 class="card-title" style="margin: 0;">🛰️ Live Requests</h2>
+        <span
+          style="background: rgba(16, 185, 129, 0.1); color: #10b981; padding: 0.25rem 0.75rem; border-radius: 99px; font-size: 0.75rem; font-weight: 700;">{{
+          available_rides.count }} ACTIVE</span>
+      </div>
+
+      <div style="overflow-x: auto;">
+        <table class="history-table">
+          <thead>
+            <tr>
+              <th>Vehicle</th>
+              <th>Route</th>
+              <th>Distance</th>
+              <th>Fare</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for ride in available_rides %}
+            <tr>
+              <td>
+                <div style="font-size: 1.5rem;">{% if ride.vehicle_type == 'CAR' %}🚗{% else %}🏍️{% endif %}</div>
+              </td>
+              <td>
+                <div style="font-weight: 600; color: white;">{{ ride.origin|truncatechars:30 }}</div>
+                <div style="color: #94a3b8; font-size: 0.8rem;">To: {{ ride.destination|truncatechars:30 }}</div>
+              </td>
+              <td>{{ ride.distance }} km</td>
+              <td><strong style="color: #10b981;">₹{{ ride.fare }}</strong></td>
+              <td>
+                <div style="display: flex; gap: 0.5rem;">
+                  <a href="{% url 'simulate_ride_action' ride.id %}" class="btn-primary"
+                    style="padding: 0.5rem 1rem; font-size: 0.8rem; text-decoration: none;">Accept</a>
+                  <a href="{% url 'simulate_ride_action' ride.id %}?action=reject" class="btn-primary"
+                    style="padding: 0.5rem 1rem; font-size: 0.8rem; text-decoration: none; background: rgba(239, 68, 68, 0.1); border: 1px solid rgba(239, 68, 68, 0.2); color: #ef4444;">Reject</a>
+                </div>
+              </td>
+            </tr>
+            {% empty %}
+            <tr>
+              <td colspan="5" style="text-align: center; padding: 4rem; color: #64748b;">No new ride requests in your
+                area. Check back soon!</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  {% else %}
+  <!-- RIDER BOOKING INTERFACE -->
+  <div class="page-header">
+    <h1>Elite Ride Hub</h1>
+    <p>Premium transport solutions at your fingertips.</p>
+  </div>
+
+  <div class="grid-container" style="grid-template-columns: 1fr; max-width: 700px; margin: 0 auto;">
+    <div class="card" id="booking-card">
+      <h2 class="card-title">
+        <span style="font-size: 1.5rem;">🚗</span>
+        Book Your Journey
+      </h2>
+
+      <form id="ride-form" method="POST">
+        {% csrf_token %}
+        <div class="form-group">
+          <label for="origin">Pickup Point</label>
+          <div style="position: relative; display: flex; gap: 0.5rem;">
+            <div style="position: relative; flex-grow: 1;">
+              <input type="text" name="origin" id="origin" class="form-control" placeholder="Where should we pick you up?"
+                required>
+              <span style="position: absolute; right: 1rem; top: 0.75rem; color: var(--primary);">📍</span>
+            </div>
+            <button type="button" id="search-origin" class="btn-locate" title="Search Pickup Point">
+              <span id="search-icon-origin">🔍</span>
+            </button>
+            <button type="button" id="locate-me" class="btn-locate" title="Use current location">
+              <span id="locate-icon">🎯</span>
+            </button>
+          </div>
+          <div id="confirmed-origin" style="display: none; font-size: 0.8rem; color: #10b981; margin-top: 0.5rem;">
+            ✅ Confirmed: <span id="origin-addr-val"></span>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="destination">Destination</label>
+          <div style="position: relative; display: flex; gap: 0.5rem;">
+            <div style="position: relative; flex-grow: 1;">
+              <input type="text" name="destination" id="destination" class="form-control"
+                placeholder="Where are you heading?" required>
+              <span style="position: absolute; right: 1rem; top: 0.75rem; color: var(--secondary);">🏁</span>
+            </div>
+            <button type="button" id="search-dest" class="btn-locate" title="Search Destination">
+              <span id="search-icon-dest">🔍</span>
+            </button>
+            <button type="button" id="locate-me-dest" class="btn-locate" title="Use current location">
+              <span id="locate-icon-dest">🎯</span>
+            </button>
+          </div>
+          <div id="confirmed-dest" style="display: none; font-size: 0.8rem; color: #10b981; margin-top: 0.5rem;">
+            ✅ Confirmed: <span id="dest-addr-val"></span>
+          </div>
+        </div>
+
+        <div id="estimate-section" style="display: none; margin-top: 2rem; animation: slideIn 0.5s ease;">
+          <label style="display: block; margin-bottom: 1rem; color: #94a3b8; font-size: 0.9rem;">Select Vehicle
+            Type</label>
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1.5rem;">
+            <label class="vehicle-option">
+              <input type="radio" name="vehicle_type" value="BIKE" style="display: none;">
+              <div class="vehicle-card" data-type="BIKE">
+                <span style="font-size: 2rem;">🏍️</span>
+                <span class="v-label">Bike</span>
+                <span class="v-fare" id="bike-fare">₹0.00</span>
+              </div>
+            </label>
+            <label class="vehicle-option">
+              <input type="radio" name="vehicle_type" value="CAR" checked style="display: none;">
+              <div class="vehicle-card active" data-type="CAR">
+                <span style="font-size: 2rem;">🚗</span>
+                <span class="v-label">Car</span>
+                <span class="v-fare" id="car-fare">₹0.00</span>
+              </div>
+            </label>
+          </div>
+
+          <div id="distance-info" style="text-align: center; margin-bottom: 1.5rem; font-size: 0.9rem; color: #94a3b8;">
+            Estimated Distance: <span id="dist-val" style="color: white; font-weight: 600;">0.0 km</span>
+          </div>
+        </div>
+
+        <button type="submit" id="submit-btn" class="btn btn-primary" style="width: 100%; margin-top: 1rem;">
+          Request Ride
+        </button>
+      </form>
+    </div>
+  </div>
+  {% endif %}
+</div>
+
+<style>
+  @keyframes slideIn {
+    from {
+      opacity: 0;
+      transform: translateY(20px);
+    }
+
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  .vehicle-card {
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid var(--glass-border);
+    border-radius: 16px;
+    padding: 1.5rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.5rem;
+    cursor: pointer;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  .vehicle-card:hover {
+    background: rgba(255, 255, 255, 0.08);
+    border-color: rgba(255, 255, 255, 0.2);
+    transform: translateY(-4px);
+  }
+
+  .vehicle-card.active {
+    background: rgba(99, 102, 241, 0.1);
+    border-color: var(--primary);
+    box-shadow: 0 0 20px rgba(99, 102, 241, 0.2);
+  }
+
+  .v-label {
+    font-weight: 600;
+    font-size: 1.1rem;
+  }
+
+  .v-fare {
+    color: var(--primary);
+    font-weight: 800;
+    font-size: 1.25rem;
+  }
+
+  .btn-primary {
+    background: linear-gradient(135deg, var(--primary), var(--secondary));
+    border: none;
+    padding: 1rem;
+    border-radius: 12px;
+    color: white;
+    font-weight: 700;
+    font-size: 1.1rem;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    box-shadow: 0 4px 15px rgba(99, 102, 241, 0.3);
+  }
+
+  .btn-primary:hover {
+    transform: scale(1.02);
+    box-shadow: 0 6px 20px rgba(99, 102, 241, 0.4);
+  }
+
+  .btn-primary:active {
+    transform: scale(0.98);
+  }
+
+  .btn-locate {
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid var(--glass-border);
+    color: white;
+    padding: 0 1rem;
+    border-radius: 4px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.2rem;
+  }
+
+  .btn-locate:hover {
+    background: rgba(255, 255, 255, 0.1);
+    border-color: var(--primary);
+    color: var(--primary);
+  }
+
+  .loading-shimmer {
+    background: linear-gradient(90deg, rgba(255,255,255,0.03) 25%, rgba(255,255,255,0.08) 50%, rgba(255,255,255,0.03) 75%);
+    background-size: 200% 100%;
+    animation: shimmer 1.5s infinite;
+  }
+
+  @keyframes shimmer {
+    0% { background-position: 200% 0; }
+    100% { background-position: -200% 0; }
+  }
+</style>
+
+<script>
+  const originInput = document.getElementById('origin');
+  const destInput = document.getElementById('destination');
+  const estimateSection = document.getElementById('estimate-section');
+  const vehicleCards = document.querySelectorAll('.vehicle-card');
+  const radios = document.querySelectorAll('input[name="vehicle_type"]');
+
+  const locateBtn = document.getElementById('locate-me');
+  const locateIcon = document.getElementById('locate-icon');
+  const searchBtnOrigin = document.getElementById('search-origin');
+  const searchIconOrigin = document.getElementById('search-icon-origin');
+  const confirmedOrigin = document.getElementById('confirmed-origin');
+  const originAddrVal = document.getElementById('origin-addr-val');
+
+  const locateBtnDest = document.getElementById('locate-me-dest');
+  const locateIconDest = document.getElementById('locate-icon-dest');
+  const searchBtnDest = document.getElementById('search-dest');
+  const searchIconDest = document.getElementById('search-icon-dest');
+  const confirmedDest = document.getElementById('confirmed-dest');
+  const destAddrVal = document.getElementById('dest-addr-val');
+
+  async function updateEstimates() {
+    const origin = originInput.value;
+    const dest = destInput.value;
+
+    if (origin && dest) {
+      // Show loading state
+      document.getElementById('dist-val').innerText = 'Calculating...';
+      estimateSection.style.display = 'block';
+      estimateSection.classList.add('loading-shimmer');
+
+      try {
+        const response = await fetch(`{% url 'estimate_fare' %}?origin=${encodeURIComponent(origin)}&destination=${encodeURIComponent(dest)}`);
+        const data = await response.json();
+
+        estimateSection.classList.remove('loading-shimmer');
+
+        if (data.estimates) {
+          document.getElementById('dist-val').innerText = `${data.distance} km`;
+          
+          if (data.origin_address) {
+            confirmedOrigin.style.display = 'block';
+            originAddrVal.innerText = data.origin_address;
+          }
+
+          if (data.destination_address) {
+            confirmedDest.style.display = 'block';
+            destAddrVal.innerText = data.destination_address;
+          }
+
+          data.estimates.forEach(est => {
+            if (est.type === 'BIKE') {
+              document.getElementById('bike-fare').innerText = `₹${est.fare}`;
+            } else {
+              document.getElementById('car-fare').innerText = `₹${est.fare}`;
+            }
+          });
+          updateMainButton();
+        }
+      } catch (err) {
+        console.error('Error fetching estimates:', err);
+        estimateSection.classList.remove('loading-shimmer');
+        document.getElementById('dist-val').innerText = 'Error calculating distance';
+      }
+    }
+  }
+
+  locateBtn.addEventListener('click', () => {
+    if (navigator.geolocation) {
+      locateIcon.innerText = '⌛';
+      locateBtn.disabled = true;
+      
+      navigator.geolocation.getCurrentPosition(
+        async (position) => {
+          const lat = position.coords.latitude;
+          const lon = position.coords.longitude;
+          
+          // Use OpenStreetMap reverse geocoding to get address
+          try {
+            const response = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lon}`);
+            const data = await response.json();
+            originInput.value = data.display_name || `${lat}, ${lon}`;
+            updateEstimates();
+          } catch (err) {
+            originInput.value = `${lat}, ${lon}`;
+            updateEstimates();
+          } finally {
+            locateIcon.innerText = '🎯';
+            locateBtn.disabled = false;
+          }
+        },
+        (error) => {
+          console.error("Error getting location:", error);
+          alert("Could not get your location. Please enter it manually.");
+          locateIcon.innerText = '🎯';
+          locateBtn.disabled = false;
+        }
+      );
+    } else {
+      alert("Geolocation is not supported by your browser.");
+    }
+  });
+
+  locateBtnDest.addEventListener('click', () => {
+    if (navigator.geolocation) {
+      locateIconDest.innerText = '⌛';
+      locateBtnDest.disabled = true;
+      
+      navigator.geolocation.getCurrentPosition(
+        async (position) => {
+          const lat = position.coords.latitude;
+          const lon = position.coords.longitude;
+          
+          try {
+            const response = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lon}`);
+            const data = await response.json();
+            destInput.value = data.display_name || `${lat}, ${lon}`;
+            updateEstimates();
+          } catch (err) {
+            destInput.value = `${lat}, ${lon}`;
+            updateEstimates();
+          } finally {
+            locateIconDest.innerText = '🎯';
+            locateBtnDest.disabled = false;
+          }
+        },
+        (error) => {
+          console.error("Error getting location:", error);
+          alert("Could not get your location. Please enter it manually.");
+          locateIconDest.innerText = '🎯';
+          locateBtnDest.disabled = false;
+        }
+      );
+    } else {
+      alert("Geolocation is not supported by your browser.");
+    }
+  });
+
+  searchBtnOrigin.addEventListener('click', async () => {
+    const query = originInput.value;
+    if (query) {
+      searchIconOrigin.innerText = '⌛';
+      searchBtnOrigin.disabled = true;
+      try {
+        const response = await fetch(`{% url 'search_location' %}?q=${encodeURIComponent(query)}`);
+        const data = await response.json();
+        if (data.address) {
+          originInput.value = data.address;
+          updateEstimates();
+        } else {
+          alert("Pickup location not found. Try a more specific address.");
+        }
+      } catch (err) {
+        console.error("Error searching origin:", err);
+        alert("Search failed. Please check your internet connection or try again.");
+      } finally {
+        searchIconOrigin.innerText = '🔍';
+        searchBtnOrigin.disabled = false;
+      }
+    }
+  });
+
+  searchBtnDest.addEventListener('click', async () => {
+    const query = destInput.value;
+    if (query) {
+      searchIconDest.innerText = '⌛';
+      searchBtnDest.disabled = true;
+      try {
+        const response = await fetch(`{% url 'search_location' %}?q=${encodeURIComponent(query)}`);
+        const data = await response.json();
+        if (data.address) {
+          destInput.value = data.address;
+          updateEstimates();
+        } else {
+          alert("Destination location not found. Try a more specific address.");
+        }
+      } catch (err) {
+        console.error("Error searching destination:", err);
+        alert("Search failed. Please check your internet connection or try again.");
+      } finally {
+        searchIconDest.innerText = '🔍';
+        searchBtnDest.disabled = false;
+      }
+    }
+  });
+
+  originInput.addEventListener('change', updateEstimates);
+  destInput.addEventListener('change', updateEstimates);
+
+  function updateMainButton() {
+    const activeCard = document.querySelector('.vehicle-card.active');
+    if (!activeCard) return;
+    const fareElement = activeCard.querySelector('.v-fare');
+    const fare = fareElement.innerText;
+    const submitBtn = document.getElementById('submit-btn');
+    if (fare !== '₹0.00') {
+      submitBtn.innerText = `Request Ride - ${fare}`;
+    } else {
+      submitBtn.innerText = `Request Ride`;
+    }
+  }
+
+  vehicleCards.forEach(card => {
+    card.addEventListener('click', () => {
+      const type = card.dataset.type;
+      vehicleCards.forEach(c => c.classList.remove('active'));
+      card.classList.add('active');
+      document.querySelector(`input[value="${type}"]`).checked = true;
+      updateMainButton();
+    });
+  });
+</script>
+{% endblock %}

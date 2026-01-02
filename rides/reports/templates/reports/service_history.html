@@ -1,0 +1,250 @@
+{% extends 'base.html' %}
+
+{% block title %}Service History - Admin Portal{% endblock %}
+
+{% block extra_head %}
+<style>
+    .page-header {
+        margin-bottom: 2rem;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+    .page-title {
+        font-size: 2rem;
+        font-weight: 700;
+        color: white;
+    }
+
+    .filters-card {
+        background: rgba(30, 41, 59, 0.7);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        border-radius: 16px;
+        padding: 1.5rem;
+        margin-bottom: 2rem;
+    }
+
+    .filter-form {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 1rem;
+        align-items: end;
+    }
+
+    .form-group label {
+        display: block;
+        margin-bottom: 0.5rem;
+        color: #94a3b8;
+        font-size: 0.875rem;
+    }
+
+    .form-control {
+        width: 100%;
+        padding: 0.625rem;
+        border-radius: 8px;
+        background: rgba(0, 0, 0, 0.2);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        color: white;
+        font-size: 0.875rem;
+    }
+
+    .form-control:focus {
+        outline: none;
+        border-color: var(--primary);
+    }
+
+    .btn-filter {
+        background: var(--primary);
+        color: white;
+        border: none;
+        padding: 0.625rem 1.5rem;
+        border-radius: 8px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.2s;
+    }
+
+    .btn-filter:hover {
+        opacity: 0.9;
+        transform: translateY(-1px);
+    }
+
+    .table-container {
+        background: rgba(30, 41, 59, 0.7);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        border-radius: 16px;
+        overflow: hidden;
+    }
+
+    table {
+        width: 100%;
+        border-collapse: collapse;
+    }
+
+    th {
+        background: rgba(0, 0, 0, 0.2);
+        padding: 1rem;
+        text-align: left;
+        color: #94a3b8;
+        font-weight: 600;
+        font-size: 0.875rem;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+    }
+
+    td {
+        padding: 1rem;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        color: #e2e8f0;
+        font-size: 0.9rem;
+    }
+
+    tr:last-child td {
+        border-bottom: none;
+    }
+
+    .status-badge {
+        padding: 0.25rem 0.75rem;
+        border-radius: 99px;
+        font-size: 0.75rem;
+        font-weight: 600;
+        display: inline-block;
+    }
+
+    .status-scheduled {
+        background: rgba(59, 130, 246, 0.1);
+        color: #60a5fa;
+    }
+
+    .status-in_progress {
+        background: rgba(245, 158, 11, 0.1);
+        color: #fbbf24;
+    }
+
+    .status-completed {
+        background: rgba(16, 185, 129, 0.1);
+        color: #34d399;
+    }
+
+    .status-cancelled {
+        background: rgba(239, 68, 68, 0.1);
+        color: #f87171;
+    }
+
+    .vehicle-info {
+        display: flex;
+        flex-direction: column;
+    }
+
+    .vehicle-plate {
+        font-size: 0.75rem;
+        color: #94a3b8;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container mx-auto px-4 py-8">
+    <div class="page-header">
+        <h1 class="page-title">Service History</h1>
+        <div style="color: #94a3b8;">
+            Total Records: {{ services.count }}
+        </div>
+    </div>
+
+    <!-- Filters -->
+    <div class="filters-card">
+        <form method="GET" class="filter-form">
+            <div class="form-group">
+                <label>Status</label>
+                <select name="status" class="form-control">
+                    <option value="">All Statuses</option>
+                    {% for key, val in status_choices %}
+                    <option value="{{ key }}" {% if current_status==key %}selected{% endif %}>{{ val }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label>Service Type</label>
+                <select name="type" class="form-control">
+                    <option value="">All Types</option>
+                    {% for key, val in service_types %}
+                    <option value="{{ key }}" {% if current_type==key %}selected{% endif %}>{{ val }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label>Search (Owner/Provider)</label>
+                <input type="text" name="q" class="form-control" placeholder="Search username..."
+                    value="{{ search_query|default:'' }}">
+            </div>
+
+            <div class="form-group">
+                <button type="submit" class="btn-filter">Apply Filters</button>
+            </div>
+        </form>
+    </div>
+
+    <!-- Table -->
+    <div class="table-container">
+        {% if services %}
+        <table>
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Vehicle</th>
+                    <th>Service Type</th>
+                    <th>Date</th>
+                    <th>Owner</th>
+                    <th>Provider</th>
+                    <th>Status</th>
+                    <th>Rating</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for service in services %}
+                <tr>
+                    <td style="font-family: monospace; color: #94a3b8;">#{{ service.id }}</td>
+                    <td>
+                        <div class="vehicle-info">
+                            <span>{{ service.vehicle.make }} {{ service.vehicle.model }}</span>
+                            <span class="vehicle-plate">{{ service.vehicle.plate_number }}</span>
+                        </div>
+                    </td>
+                    <td>{{ service.get_service_type_display }}</td>
+                    <td>{{ service.scheduled_date|date:"M d, Y H:i" }}</td>
+                    <td>{{ service.vehicle.owner.username }}</td>
+                    <td>
+                        {% if service.provider %}
+                        {{ service.provider.username }}
+                        {% else %}
+                        <span style="color: #64748b;">Unassigned</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <span class="status-badge status-{{ service.status }}">
+                            {{ service.get_status_display }}
+                        </span>
+                    </td>
+                    <td>
+                        {% if service.rating > 0 %}
+                        <span style="color: #f59e0b;">⭐ {{ service.rating }}</span>
+                        {% else %}
+                        <span style="color: #64748b;">-</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <div style="padding: 3rem; text-align: center; color: #94a3b8;">
+            No service records found matching your criteria.
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

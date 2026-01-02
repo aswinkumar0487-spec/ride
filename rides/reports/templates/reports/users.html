@@ -1,0 +1,285 @@
+{% extends 'base.html' %}
+
+{% block title %}User Management - RideHailing Admin{% endblock %}
+
+{% block extra_head %}
+<style>
+    .management-container {
+        padding: 4rem 2rem;
+        max-width: 1400px;
+        margin: 0 auto;
+    }
+
+    .tools-bar {
+        background: var(--glass);
+        border: 1px solid var(--glass-border);
+        border-radius: 16px;
+        padding: 1rem 1.5rem;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 1rem;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 2rem;
+    }
+
+    .search-box {
+        display: flex;
+        align-items: center;
+        background: rgba(255, 255, 255, 0.05);
+        border: 1px solid var(--glass-border);
+        border-radius: 8px;
+        padding: 0.5rem 1rem;
+        width: 300px;
+    }
+
+    .search-input {
+        background: none;
+        border: none;
+        color: white;
+        width: 100%;
+        outline: none;
+        margin-left: 0.5rem;
+    }
+
+    .filter-btn {
+        padding: 0.5rem 1rem;
+        border-radius: 8px;
+        border: 1px solid var(--glass-border);
+        background: rgba(255, 255, 255, 0.03);
+        color: #94a3b8;
+        cursor: pointer;
+        text-decoration: none;
+        font-size: 0.9rem;
+        transition: all 0.2s;
+    }
+
+    .filter-btn:hover,
+    .filter-btn.active {
+        background: var(--primary);
+        color: white;
+        border-color: var(--primary);
+    }
+
+    .users-table {
+        width: 100%;
+        border-collapse: separate;
+        border-spacing: 0 0.5rem;
+    }
+
+    .users-table th {
+        text-align: left;
+        padding: 1rem 1.5rem;
+        color: #64748b;
+        font-weight: 600;
+        font-size: 0.85rem;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+    }
+
+    .user-row {
+        background: var(--glass);
+        transition: transform 0.2s;
+    }
+
+    .user-row td {
+        padding: 1rem 1.5rem;
+        border-top: 1px solid var(--glass-border);
+        border-bottom: 1px solid var(--glass-border);
+    }
+
+    .user-row td:first-child {
+        border-left: 1px solid var(--glass-border);
+        border-top-left-radius: 12px;
+        border-bottom-left-radius: 12px;
+    }
+
+    .user-row td:last-child {
+        border-right: 1px solid var(--glass-border);
+        border-top-right-radius: 12px;
+        border-bottom-right-radius: 12px;
+    }
+
+    .user-row:hover {
+        transform: translateY(-2px);
+        background: rgba(255, 255, 255, 0.08);
+    }
+
+    .avatar-circle {
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        background: linear-gradient(135deg, var(--primary), var(--secondary));
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: 700;
+        color: white;
+        font-size: 1.1rem;
+    }
+
+    .role-badge {
+        padding: 0.25rem 0.75rem;
+        border-radius: 99px;
+        font-size: 0.75rem;
+        font-weight: 700;
+        text-transform: uppercase;
+    }
+
+    .role-RIDER {
+        background: rgba(99, 102, 241, 0.1);
+        color: #818cf8;
+    }
+
+    .role-DRIVER {
+        background: rgba(16, 185, 129, 0.1);
+        color: #10b981;
+    }
+
+    .role-SERVICE_CENTRE {
+        background: rgba(236, 72, 153, 0.1);
+        color: #f472b6;
+    }
+
+    .status-active {
+        color: #10b981;
+    }
+
+    .status-inactive {
+        color: #ef4444;
+    }
+
+    .action-btn {
+        padding: 0.4rem 0.8rem;
+        border-radius: 6px;
+        font-size: 0.8rem;
+        cursor: pointer;
+        text-decoration: none;
+        display: inline-block;
+    }
+
+    .btn-block {
+        background: rgba(239, 68, 68, 0.1);
+        color: #ef4444;
+        border: 1px solid rgba(239, 68, 68, 0.2);
+    }
+
+    .btn-activate {
+        background: rgba(16, 185, 129, 0.1);
+        color: #10b981;
+        border: 1px solid rgba(16, 185, 129, 0.2);
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="management-container">
+    <div style="margin-bottom: 2rem;">
+        <h1 style="font-size: 2.5rem; margin-bottom: 0.5rem;">User Directory</h1>
+        <p style="color: #94a3b8;">Manage access and permissions for all platform users.</p>
+    </div>
+
+    <!-- Toolbar -->
+    <div class="tools-bar">
+        <div style="display: flex; gap: 0.5rem;">
+            <a href="{% url 'user_management' %}" class="filter-btn {% if not filter_type %}active{% endif %}">All
+                Users</a>
+            <a href="?type=RIDER" class="filter-btn {% if filter_type == 'RIDER' %}active{% endif %}">Riders</a>
+            <a href="?type=DRIVER" class="filter-btn {% if filter_type == 'DRIVER' %}active{% endif %}">Drivers</a>
+            <a href="?type=SERVICE_CENTRE"
+                class="filter-btn {% if filter_type == 'SERVICE_CENTRE' %}active{% endif %}">Service Centres</a>
+        </div>
+
+        <form method="GET" class="search-box">
+            <span>🔍</span>
+            {% if filter_type %}<input type="hidden" name="type" value="{{ filter_type }}">{% endif %}
+            <input type="text" name="q" class="search-input" placeholder="Search by name, email..."
+                value="{{ search_query|default:'' }}">
+        </form>
+    </div>
+
+    <!-- Table -->
+    <table class="users-table">
+        <thead>
+            <tr>
+                <th>User</th>
+                <th>Role</th>
+                <th>Vehicles</th>
+                <th>Contact</th>
+                <th>Status</th>
+                <th>Joined</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for u in users %}
+            <tr class="user-row">
+                <td>
+                    <div style="display: flex; align-items: center; gap: 1rem;">
+                        <div class="avatar-circle">
+                            {{ u.username.0|upper }}
+                        </div>
+                        <div>
+                            <div style="font-weight: 600; color: white;">{{ u.get_full_name|default:u.username }}</div>
+                            <div style="font-size: 0.8rem; color: #94a3b8;">@{{ u.username }}</div>
+                        </div>
+                    </div>
+                </td>
+                <td>
+                    <span class="role-badge role-{{ u.profile.user_type }}">
+                        {{ u.profile.get_user_type_display }}
+                    </span>
+                    {% if u.is_superuser %}
+                    <span
+                        style="margin-left: 0.5rem; font-size: 0.7rem; color: #f59e0b; border: 1px solid #f59e0b; padding: 0.1rem 0.4rem; border-radius: 4px;">ADMIN</span>
+                    {% endif %}
+                </td>
+                <td>
+                    {% if u.vehicles.all %}
+                    {% for v in u.vehicles.all %}
+                    <div style="font-size: 0.85rem; color: #cbd5e1; margin-bottom: 0.25rem;">
+                        {{ v.make }} {{ v.model }} <span style="color: #64748b; font-size: 0.75rem;">({{ v.license_plate
+                            }})</span>
+                    </div>
+                    {% endfor %}
+                    {% else %}
+                    <span style="color: #64748b; font-size: 0.8rem;">-</span>
+                    {% endif %}
+                </td>
+                <td>
+                    <div style="color: #cbd5e1;">{{ u.email }}</div>
+                    {% if u.profile.phone_number %}
+                    <div style="font-size: 0.8rem; color: #64748b;">{{ u.profile.phone_number }}</div>
+                    {% endif %}
+                </td>
+                <td>
+                    {% if u.is_active %}
+                    <span class="status-active">● Active</span>
+                    {% else %}
+                    <span class="status-inactive">● Suspended</span>
+                    {% endif %}
+                </td>
+                <td style="color: #94a3b8; font-size: 0.9rem;">
+                    {{ u.date_joined|date:"M d, Y" }}
+                </td>
+                <td>
+                    {% if u != user %}
+                    {% if u.is_active %}
+                    <a href="{% url 'toggle_user_status' u.id %}" class="action-btn btn-block"
+                        onclick="return confirm('Are you sure you want to suspend this user?')">Suspend</a>
+                    {% else %}
+                    <a href="{% url 'toggle_user_status' u.id %}" class="action-btn btn-activate">Activate</a>
+                    {% endif %}
+                    {% endif %}
+                </td>
+            </tr>
+            {% empty %}
+            <tr>
+                <td colspan="7" style="text-align: center; padding: 3rem; color: #64748b;">No users found matching your
+                    query.</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

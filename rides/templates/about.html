@@ -1,0 +1,256 @@
+{% extends 'base.html' %}
+
+{% block title %}About Us - RideHailing Technologies{% endblock %}
+
+{% block extra_head %}
+<style>
+    .about-hero {
+        padding: 8rem 2rem 4rem;
+        text-align: center;
+        max-width: 1000px;
+        margin: 0 auto;
+    }
+
+    .hero-badge {
+        display: inline-block;
+        padding: 0.5rem 1.25rem;
+        background: var(--glass);
+        border: 1px solid var(--glass-border);
+        border-radius: 99px;
+        font-size: 0.85rem;
+        font-weight: 600;
+        color: var(--primary);
+        margin-bottom: 2rem;
+        letter-spacing: 1px;
+        text-transform: uppercase;
+    }
+
+    .about-hero h1 {
+        font-size: clamp(2.5rem, 8vw, 4.5rem);
+        font-weight: 800;
+        line-height: 1.1;
+        margin-bottom: 1.5rem;
+        background: linear-gradient(to right, #fff, #94a3b8);
+        -webkit-background-clip: text;
+        background-clip: text;
+        -webkit-text-fill-color: transparent;
+    }
+
+    .about-hero p {
+        font-size: 1.25rem;
+        color: #94a3b8;
+        line-height: 1.6;
+        margin: 0 auto 3rem;
+        max-width: 700px;
+    }
+
+    .stats-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 2rem;
+        max-width: 1200px;
+        margin: 4rem auto;
+        padding: 0 2rem;
+    }
+
+    .stat-card {
+        background: var(--glass);
+        border: 1px solid var(--glass-border);
+        padding: 2.5rem;
+        border-radius: 24px;
+        text-align: center;
+        transition: transform 0.3s ease;
+    }
+
+    .stat-card:hover {
+        transform: translateY(-10px);
+        background: rgba(255, 255, 255, 0.08);
+    }
+
+    .stat-number {
+        display: block;
+        font-size: 3rem;
+        font-weight: 800;
+        color: white;
+        margin-bottom: 0.5rem;
+    }
+
+    .stat-label {
+        color: #94a3b8;
+        font-weight: 500;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+        font-size: 0.8rem;
+    }
+
+    .content-section {
+        max-width: 1200px;
+        margin: 6rem auto;
+        padding: 0 2rem;
+    }
+
+    .section-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 4rem;
+        align-items: center;
+    }
+
+    .section-content h2 {
+        font-size: 2.5rem;
+        font-weight: 700;
+        margin-bottom: 1.5rem;
+    }
+
+    .section-content p {
+        color: #94a3b8;
+        line-height: 1.8;
+        font-size: 1.1rem;
+        margin-bottom: 2rem;
+    }
+
+    .image-placeholder {
+        width: 100%;
+        aspect-ratio: 16/10;
+        background: linear-gradient(45deg, var(--primary), var(--secondary));
+        border-radius: 32px;
+        opacity: 0.6;
+        position: relative;
+        overflow: hidden;
+    }
+
+    .image-placeholder::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: url('https://images.unsplash.com/photo-1449965408869-eaa3f722e40d?auto=format&fit=crop&q=80&w=1000') center/cover;
+        mix-blend-mode: overlay;
+    }
+
+    .team-section {
+        background: rgba(0, 0, 0, 0.2);
+        padding: 8rem 2rem;
+        margin-top: 6rem;
+    }
+
+    .team-header {
+        text-align: center;
+        max-width: 700px;
+        margin: 0 auto 4rem;
+    }
+
+    .team-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+        gap: 3rem;
+        max-width: 1200px;
+        margin: 0 auto;
+    }
+
+    .team-card {
+        text-align: center;
+    }
+
+    .team-image {
+        width: 160px;
+        height: 160px;
+        border-radius: 50%;
+        margin: 0 auto 1.5rem;
+        background: var(--glass);
+        border: 4px solid var(--glass-border);
+        object-fit: cover;
+    }
+
+    .team-card h3 {
+        font-size: 1.25rem;
+        margin-bottom: 0.5rem;
+    }
+
+    .team-card p {
+        color: var(--primary);
+        font-weight: 600;
+        font-size: 0.9rem;
+    }
+
+    @media (max-width: 768px) {
+        .section-grid {
+            grid-template-columns: 1fr;
+        }
+        
+        .about-hero {
+            padding: 4rem 1.5rem;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<section class="about-hero">
+    <div class="hero-badge">Our Story</div>
+    <h1>Moving the World, <br><span style="color: var(--primary)">One Ride at a Time</span></h1>
+    <p>Founded with a vision to revolutionize urban mobility, we're building a future where transportation is seamless, sustainable, and accessible to everyone.</p>
+</section>
+
+<div class="stats-grid">
+    <div class="stat-card">
+        <span class="stat-number">50M+</span>
+        <span class="stat-label">Rides Completed</span>
+    </div>
+    <div class="stat-card">
+        <span class="stat-number">200+</span>
+        <span class="stat-label">Cities Served</span>
+    </div>
+    <div class="stat-card">
+        <span class="stat-number">500k</span>
+        <span class="stat-label">Partner Drivers</span>
+    </div>
+    <div class="stat-card">
+        <span class="stat-number">4.9</span>
+        <span class="stat-label">Average Rating</span>
+    </div>
+</div>
+
+<section class="content-section">
+    <div class="section-grid">
+        <div class="section-content">
+            <h2>Pioneering New Horizons</h2>
+            <p>At RideHailing, we don't just provide rides. We bridge gaps, create opportunities, and foster connections. Our platform is built on cutting-edge technology that predicts demand and optimizes routes in real-time.</p>
+            <p>We're committed to reducing carbon footprints through our green fleet initiatives and shared mobility solutions, ensuring a cleaner planet for generations to come.</p>
+            <a href="/register/" class="btn btn-primary">Join Our Journey</a>
+        </div>
+        <div class="image-container">
+            <div class="image-placeholder"></div>
+        </div>
+    </div>
+</section>
+
+<section class="team-section">
+    <div class="team-header">
+        <h2>Led by Visionaries</h2>
+        <p>Our diverse team of engineers, designers, and dreamers are dedicated to solving the world's most complex mobility challenges.</p>
+    </div>
+    <div class="team-grid">
+        <div class="team-card">
+            <img src="https://ui-avatars.com/api/?name=Alex+Chen&background=6366f1&color=fff&size=200" alt="CEO" class="team-image">
+            <h3>Alex Chen</h3>
+            <p>Founder & CEO</p>
+        </div>
+        <div class="team-card">
+            <img src="https://ui-avatars.com/api/?name=Sarah+Johnson&background=ec4899&color=fff&size=200" alt="CTO" class="team-image">
+            <h3>Sarah Johnson</h3>
+            <p>Chief Technology Officer</p>
+        </div>
+        <div class="team-card">
+            <img src="https://ui-avatars.com/api/?name=Michael+Smith&background=6366f1&color=fff&size=200" alt="COO" class="team-image">
+            <h3>Michael Smith</h3>
+            <p>Chief Operations Officer</p>
+        </div>
+    </div>
+</section>
+
+<section class="content-section" style="text-align: center; margin-bottom: 8rem;">
+    <h2>Ready to transform your commute?</h2>
+    <p style="margin-bottom: 2rem;">Experience the next generation of transport today.</p>
+    <a href="/register/" class="btn btn-primary" style="padding: 1rem 3rem; font-size: 1.1rem;">Get Started Now</a>
+</section>
+{% endblock %}

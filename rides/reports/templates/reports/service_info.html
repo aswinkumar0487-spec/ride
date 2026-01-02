@@ -1,0 +1,411 @@
+{% extends 'base.html' %}
+
+{% block title %}Service Info - Admin Portal{% endblock %}
+
+{% block extra_head %}
+<style>
+    .page-header {
+        margin-bottom: 2rem;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+    .page-title {
+        font-size: 2rem;
+        font-weight: 700;
+        color: white;
+    }
+
+    .filters-card {
+        background: rgba(30, 41, 59, 0.7);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        border-radius: 16px;
+        padding: 1.5rem;
+        margin-bottom: 2rem;
+    }
+
+    .filter-form {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 1rem;
+        align-items: end;
+    }
+
+    .form-group label {
+        display: block;
+        margin-bottom: 0.5rem;
+        color: #94a3b8;
+        font-size: 0.875rem;
+    }
+
+    .form-control {
+        width: 100%;
+        padding: 0.625rem;
+        border-radius: 8px;
+        background: rgba(0, 0, 0, 0.2);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        color: white;
+        font-size: 0.875rem;
+    }
+
+    .form-control:focus {
+        outline: none;
+        border-color: var(--primary);
+    }
+
+    .btn-filter {
+        background: var(--primary);
+        color: white;
+        border: none;
+        padding: 0.625rem 1.5rem;
+        border-radius: 8px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.2s;
+    }
+
+    .btn-filter:hover {
+        opacity: 0.9;
+        transform: translateY(-1px);
+    }
+
+    .table-container {
+        background: rgba(30, 41, 59, 0.7);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        border-radius: 16px;
+        overflow: hidden;
+    }
+
+    table {
+        width: 100%;
+        border-collapse: collapse;
+    }
+
+    th {
+        background: rgba(0, 0, 0, 0.2);
+        padding: 1rem;
+        text-align: left;
+        color: #94a3b8;
+        font-weight: 600;
+        font-size: 0.875rem;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+    }
+
+    td {
+        padding: 1rem;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        color: #e2e8f0;
+        font-size: 0.9rem;
+        vertical-align: top;
+    }
+
+    tr:last-child td {
+        border-bottom: none;
+    }
+
+    .status-badge {
+        padding: 0.25rem 0.75rem;
+        border-radius: 99px;
+        font-size: 0.75rem;
+        font-weight: 600;
+        display: inline-block;
+    }
+
+    .status-scheduled {
+        background: rgba(59, 130, 246, 0.1);
+        color: #60a5fa;
+    }
+
+    .status-in_progress {
+        background: rgba(245, 158, 11, 0.1);
+        color: #fbbf24;
+    }
+
+    .status-completed {
+        background: rgba(16, 185, 129, 0.1);
+        color: #34d399;
+    }
+
+    .status-cancelled {
+        background: rgba(239, 68, 68, 0.1);
+        color: #f87171;
+    }
+
+    .vehicle-info {
+        display: flex;
+        flex-direction: column;
+    }
+
+    .vehicle-plate {
+        font-size: 0.75rem;
+        color: #94a3b8;
+    }
+
+    .detail-row {
+        font-size: 0.85rem;
+        color: #94a3b8;
+        margin-top: 0.25rem;
+    }
+
+    /* Modal Styles */
+    .modal {
+        display: none;
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(0, 0, 0, 0.8);
+        z-index: 2000;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .modal-content {
+        background: #1e293b;
+        padding: 2rem;
+        border-radius: 16px;
+        width: 90%;
+        max-width: 600px;
+        border: 1px solid var(--glass-border);
+        color: white;
+        max-height: 90vh;
+        overflow-y: auto;
+    }
+
+    .modal-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 1.5rem;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        padding-bottom: 1rem;
+    }
+
+    .close-btn {
+        background: none;
+        border: none;
+        color: #94a3b8;
+        font-size: 1.5rem;
+        cursor: pointer;
+    }
+
+    .modal-row {
+        margin-bottom: 1rem;
+        display: grid;
+        grid-template-columns: 150px 1fr;
+        gap: 1rem;
+    }
+
+    .modal-label {
+        color: #94a3b8;
+        font-weight: 600;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container mx-auto px-4 py-8">
+    <div class="page-header">
+        <h1 class="page-title">Service Information</h1>
+        <div style="color: #94a3b8;">
+            Total Records: {{ services.count }}
+        </div>
+    </div>
+
+    <!-- Filters -->
+    <div class="filters-card">
+        <form method="GET" class="filter-form">
+            <div class="form-group">
+                <label>Status</label>
+                <select name="status" class="form-control">
+                    <option value="">All Statuses</option>
+                    {% for key, val in status_choices %}
+                    <option value="{{ key }}" {% if current_status == key %}selected{% endif %}>{{ val }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label>Service Type</label>
+                <select name="type" class="form-control">
+                    <option value="">All Types</option>
+                    {% for key, val in service_types %}
+                    <option value="{{ key }}" {% if current_type == key %}selected{% endif %}>{{ val }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label>Service Provider</label>
+                <select name="provider" class="form-control">
+                    <option value="">All Providers</option>
+                    {% for p in providers %}
+                    <option value="{{ p.id }}" {% if current_provider == p.id %}selected{% endif %}>
+                        {{ p.username }} ({{ p.profile.get_user_type_display }})
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label>Search (Owner/Provider)</label>
+                <input type="text" name="q" class="form-control" placeholder="Search username..."
+                    value="{{ search_query|default:'' }}">
+            </div>
+
+            <div class="form-group">
+                <button type="submit" class="btn-filter">Apply Filters</button>
+            </div>
+        </form>
+    </div>
+
+    <!-- Table -->
+    <div class="table-container">
+        {% if services %}
+        <table>
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Vehicle Details</th>
+                    <th>Service Type</th>
+                    <th>Schedule</th>
+                    <th>Involved Parties</th>
+                    <th>Status & Progress</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for service in services %}
+                <tr>
+                    <td style="font-family: monospace; color: #94a3b8;">#{{ service.id }}</td>
+                    <td>
+                        <div class="vehicle-info">
+                            <span style="font-weight: 600;">{{ service.vehicle.make }} {{ service.vehicle.model
+                                }}</span>
+                            <span class="vehicle-plate">{{ service.vehicle.plate_number }}</span>
+                            <div class="detail-row" style="font-style: italic;">
+                                "{{ service.description|truncatechars:50 }}"
+                            </div>
+                        </div>
+                    </td>
+                    <td>{{ service.get_service_type_display }}</td>
+                    <td>
+                        <div>{{ service.scheduled_date|date:"M d, Y" }}</div>
+                        <div style="font-size: 0.8rem; color: #94a3b8;">{{ service.scheduled_date|date:"H:i" }}</div>
+                    </td>
+                    <td>
+                        <div style="margin-bottom: 0.25rem;">
+                            <span style="color: #94a3b8; font-size: 0.75rem;">Owner:</span> {{
+                            service.vehicle.owner.username }}
+                        </div>
+                        <div>
+                            <span style="color: #94a3b8; font-size: 0.75rem;">Provider:</span>
+                            {% if service.provider %}
+                            {{ service.provider.username }}
+                            {% else %}
+                            <span style="color: #64748b;">Pending</span>
+                            {% endif %}
+                        </div>
+                    </td>
+                    <td>
+                        <div style="display: flex; flex-direction: column; gap: 0.5rem; align-items: start;">
+                            <span class="status-badge status-{{ service.status }}">
+                                {{ service.get_status_display }}
+                            </span>
+                            {% if service.status == 'in_progress' %}
+                            <div
+                                style="width: 100%; height: 4px; background: rgba(255,255,255,0.1); border-radius: 2px;">
+                                <div
+                                    style="width: {{ service.progress }}%; height: 100%; background: var(--primary); border-radius: 2px;">
+                                </div>
+                            </div>
+                            <span style="font-size: 0.75rem; color: #94a3b8;">{{ service.progress }}%</span>
+                            {% endif %}
+                        </div>
+                    </td>
+                    <td>
+                        <button
+                            onclick="openDetails('{{ service.id }}', '{{ service.vehicle.make }} {{ service.vehicle.model }}', '{{ service.description|escapejs }}', '{{ service.feedback|escapejs }}', '{{ service.rating }}')"
+                            style="background: transparent; border: 1px solid var(--primary); color: var(--primary); padding: 0.5rem 1rem; border-radius: 6px; cursor: pointer; font-size: 0.85rem;">
+                            View Details
+                        </button>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <div style="padding: 3rem; text-align: center; color: #94a3b8;">
+            No service records found.
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Simple Details Modal -->
+<div id="detailsModal" class="modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h2 id="modalTitle">Service Details</h2>
+            <button class="close-btn" onclick="closeDetails()">&times;</button>
+        </div>
+        <div id="modalBody">
+            <!-- Content populated by JS -->
+        </div>
+    </div>
+</div>
+
+<script>
+    function openDetails(id, vehicle, description, feedback, rating) {
+        const modal = document.getElementById('detailsModal');
+        const body = document.getElementById('modalBody');
+
+        let ratingHtml = rating > 0 ? `<span style="color: #f59e0b;">${'★'.repeat(rating)}</span>` : '<span style="color: #64748b;">Not rated</span>';
+        let feedbackHtml = feedback ? feedback : '<span style="color: #64748b;">No feedback provided</span>';
+
+        body.innerHTML = `
+            <div class="modal-row">
+                <span class="modal-label">Service ID:</span>
+                <span>#${id}</span>
+            </div>
+            <div class="modal-row">
+                <span class="modal-label">Vehicle:</span>
+                <span>${vehicle}</span>
+            </div>
+            <div class="modal-row">
+                <span class="modal-label">Avg. Rating:</span>
+                <span>${ratingHtml}</span>
+            </div>
+             <div class="modal-row" style="grid-template-columns: 1fr; gap: 0.5rem;">
+                <span class="modal-label">Customer Description:</span>
+                <div style="background: rgba(0,0,0,0.2); padding: 1rem; border-radius: 8px; font-size: 0.9rem;">
+                    ${description}
+                </div>
+            </div>
+            <div class="modal-row" style="grid-template-columns: 1fr; gap: 0.5rem;">
+                <span class="modal-label">Customer Feedback:</span>
+                <div style="background: rgba(0,0,0,0.2); padding: 1rem; border-radius: 8px; font-size: 0.9rem;">
+                    ${feedbackHtml}
+                </div>
+            </div>
+        `;
+
+        modal.style.display = 'flex';
+    }
+
+    function closeDetails() {
+        document.getElementById('detailsModal').style.display = 'none';
+    }
+
+    // Close on outside click
+    window.onclick = function (event) {
+        const modal = document.getElementById('detailsModal');
+        if (event.target == modal) {
+            closeDetails();
+        }
+    }
+</script>
+{% endblock %}

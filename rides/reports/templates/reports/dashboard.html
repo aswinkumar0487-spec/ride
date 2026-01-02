@@ -1,0 +1,244 @@
+{% extends 'base.html' %}
+
+{% block title %}System Analytics - RideHailing{% endblock %}
+
+{% block extra_head %}
+<!-- Lightweight charts if needed, using CSS for now -->
+<style>
+    .analytics-container {
+        padding: 4rem 2rem;
+        max-width: 1400px;
+        margin: 0 auto;
+    }
+
+    .section-title {
+        font-size: 1.5rem;
+        font-weight: 700;
+        margin-bottom: 1.5rem;
+        color: #e2e8f0;
+        border-left: 4px solid var(--primary);
+        padding-left: 1rem;
+    }
+
+    .kpi-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+        gap: 1.5rem;
+        margin-bottom: 3rem;
+    }
+
+    .kpi-card {
+        background: var(--glass);
+        border: 1px solid var(--glass-border);
+        border-radius: 20px;
+        padding: 1.5rem;
+    }
+
+    .kpi-label {
+        color: #94a3b8;
+        font-size: 0.85rem;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+        margin-bottom: 0.5rem;
+    }
+
+    .kpi-value {
+        font-size: 2rem;
+        font-weight: 800;
+        color: white;
+    }
+
+    .kpi-sub {
+        font-size: 0.9rem;
+        margin-top: 0.5rem;
+    }
+
+    .charts-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+        gap: 2rem;
+        margin-bottom: 3rem;
+    }
+
+    .chart-card {
+        background: var(--glass);
+        border: 1px solid var(--glass-border);
+        border-radius: 24px;
+        padding: 2rem;
+    }
+
+    /* Simple CSS Bar Chart */
+    .bar-chart {
+        display: flex;
+        flex-direction: column;
+        gap: 1rem;
+        margin-top: 1rem;
+    }
+
+    .bar-row {
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+    }
+
+    .bar-label {
+        width: 120px;
+        font-size: 0.9rem;
+        color: #cbd5e1;
+        text-align: right;
+    }
+
+    .bar-track {
+        flex: 1;
+        background: rgba(255, 255, 255, 0.05);
+        height: 24px;
+        border-radius: 12px;
+        overflow: hidden;
+    }
+
+    .bar-fill {
+        height: 100%;
+        background: var(--primary);
+        border-radius: 12px;
+        min-width: 2px;
+        transition: width 1s ease-out;
+    }
+
+    .bar-value {
+        width: 50px;
+        font-size: 0.9rem;
+        color: white;
+        font-weight: 600;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="analytics-container">
+    <div style="margin-bottom: 3rem;">
+        <h1 style="font-size: 3rem; font-weight: 800; margin-bottom: 0.5rem;">System <span
+                style="color: var(--primary);">Intelligence</span></h1>
+        <p style="color: #94a3b8; font-size: 1.1rem;">Real-time performance metrics and operational insights.</p>
+    </div>
+
+    <!-- Financial Overview -->
+    <h2 class="section-title">Financial Health</h2>
+    <div class="kpi-grid">
+        <div class="kpi-card">
+            <div class="kpi-label">Total Revenue</div>
+            <div class="kpi-value" style="color: #10b981;">₹{{ total_revenue|floatformat:2 }}</div>
+        </div>
+        <div class="kpi-card">
+            <div class="kpi-label">Ride Revenue</div>
+            <div class="kpi-value">₹{{ revenue_rides|floatformat:2 }}</div>
+            <div class="kpi-sub" style="color: #94a3b8;">From transport services</div>
+        </div>
+        <div class="kpi-card">
+            <div class="kpi-label">Service Revenue</div>
+            <div class="kpi-value">₹{{ revenue_services|floatformat:2 }}</div>
+            <div class="kpi-sub" style="color: #94a3b8;">From maintenance jobs</div>
+        </div>
+    </div>
+
+    <div class="charts-grid">
+        <!-- Ride Stats -->
+        <div class="chart-card">
+            <h3 style="margin-bottom: 1.5rem;">Ride Performance</h3>
+            <div class="kpi-grid" style="grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 2rem;">
+                <div>
+                    <div class="kpi-label">Total Rides</div>
+                    <div class="kpi-value">{{ total_rides }}</div>
+                </div>
+                <div>
+                    <div class="kpi-label">Avg Rating</div>
+                    <div class="kpi-value" style="color: #f59e0b;">★ {{ avg_ride_rating }}</div>
+                </div>
+            </div>
+
+            <h4 style="color: #94a3b8; font-size: 0.9rem; text-transform: uppercase;">By Vehicle Type</h4>
+            <div class="bar-chart">
+                {% for item in rides_by_type %}
+                <div class="bar-row">
+                    <div class="bar-label">{{ item.vehicle_type }}</div>
+                    <div class="bar-track">
+                        <!-- Simple calculation for width % -->
+                        <div class="bar-fill"
+                            style="width: {% widthratio item.count total_rides 100 %}%; background: #6366f1;"></div>
+                    </div>
+                    <div class="bar-value">{{ item.count }}</div>
+                </div>
+                {% empty %}
+                <div style="text-align: center; color: #64748b; padding: 1rem;">No data available</div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- Service Stats -->
+        <div class="chart-card">
+            <h3 style="margin-bottom: 1.5rem;">Service Operations</h3>
+            <div class="kpi-grid" style="grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 2rem;">
+                <div>
+                    <div class="kpi-label">Total Jobs</div>
+                    <div class="kpi-value">{{ total_services }}</div>
+                </div>
+                <div>
+                    <div class="kpi-label">Avg Rating</div>
+                    <div class="kpi-value" style="color: #f59e0b;">★ {{ avg_service_rating }}</div>
+                </div>
+            </div>
+
+            <h4 style="color: #94a3b8; font-size: 0.9rem; text-transform: uppercase;">By Service Type</h4>
+            <div class="bar-chart">
+                {% for item in services_by_type %}
+                <div class="bar-row">
+                    <div class="bar-label">{{ item.service_type|title }}</div>
+                    <div class="bar-track">
+                        <div class="bar-fill"
+                            style="width: {% widthratio item.count total_services 100 %}%; background: #ec4899;"></div>
+                    </div>
+                    <div class="bar-value">{{ item.count }}</div>
+                </div>
+                {% empty %}
+                <div style="text-align: center; color: #64748b; padding: 1rem;">No data available</div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Recent Activity -->
+    <h2 class="section-title">Live Transaction Feed</h2>
+    <div
+        style="background: var(--glass); border: 1px solid var(--glass-border); border-radius: 20px; overflow: hidden;">
+        <table style="width: 100%; border-collapse: collapse;">
+            <thead>
+                <tr style="background: rgba(255,255,255,0.03);">
+                    <th style="text-align: left; padding: 1.5rem; color: #94a3b8;">Time</th>
+                    <th style="text-align: left; padding: 1.5rem; color: #94a3b8;">User</th>
+                    <th style="text-align: left; padding: 1.5rem; color: #94a3b8;">Type</th>
+                    <th style="text-align: right; padding: 1.5rem; color: #94a3b8;">Amount</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for tx in recent_transactions %}
+                <tr style="border-top: 1px solid var(--glass-border);">
+                    <td style="padding: 1.5rem; color: #cbd5e1;">{{ tx.created_at|timesince }} ago</td>
+                    <td style="padding: 1.5rem; color: #cbd5e1;">{{ tx.user.username }}</td>
+                    <td style="padding: 1.5rem;">
+                        {% if tx.ride %}<span style="color: #818cf8;">Ride #{{ tx.ride.id }}</span>
+                        {% elif tx.service %}<span style="color: #f472b6;">Service #{{ tx.service.id }}</span>
+                        {% else %}Other{% endif %}
+                    </td>
+                    <td style="padding: 1.5rem; text-align: right; font-weight: 700; color: #10b981;">₹{{ tx.amount }}
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="4" style="text-align: center; padding: 3rem; color: #64748b;">No recent transactions.
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
